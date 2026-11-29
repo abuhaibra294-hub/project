@@ -33,34 +33,73 @@ public sealed class NursesController(DareCareDbContext db) : ControllerBase
     [HttpGet("search")]
     public async Task<IActionResult> Search([FromQuery] string? city, [FromQuery] Guid? skillId,
         [FromQuery] int? minYears, [FromQuery] decimal? maxHourlyRate,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default,
+        [FromQuery] string? query = null, [FromQuery] double? minRating = null,
+        [FromQuery] DateTimeOffset? availableFrom = null, [FromQuery] DateTimeOffset? availableTo = null,
+        [FromQuery] string? sort = null)
     {
         if (page is < 1 or > 100000 || pageSize is < 1 or > 50 ||
-            city?.Length > 120 || (minYears.HasValue && minYears.Value is < 0 or > 60) ||
-            (maxHourlyRate.HasValue && maxHourlyRate.Value < 0) || skillId == Guid.Empty)
+            city?.Length > 120 || query?.Length > 100 ||
+            (minYears.HasValue && minYears.Value is < 0 or > 60) ||
+            (maxHourlyRate.HasValue && maxHourlyRate.Value < 0) || skillId == Guid.Empty ||
+            (minRating.HasValue && (!double.IsFinite(minRating.Value) || minRating.Value < 1 || minRating.Value > 5)) ||
+            (availableFrom.HasValue && availableTo.HasValue && availableFrom > availableTo) ||
+            (sort is not null && sort is not ("recommended" or "top-rated")))
             return BadRequest(new { message = "Invalid nurse search filters or pagination." });
-        var query = db.Nurses.AsNoTracking().Where(n => n.IsApproved &&
+
+        var now = DateTime.UtcNow;
+        var from = availableFrom?.UtcDateTime ?? now;
+        var to = availableTo?.UtcDateTime;
+        var slots = db.AvailabilitySlots.AsNoTracking()
+            .Where(s => s.StartsAtUtc > now && s.StartsAtUtc >= from &&
+                (to == null || s.StartsAtUtc <= to) &&
+                !db.Bookings.Any(b => b.AvailabilitySlotId == s.Id &&
+                    b.Status != BookingStatus.Cancelled && b.Status != BookingStatus.Rejected));
+        var source = db.Nurses.AsNoTracking().Where(n => n.IsApproved &&
             db.Users.Any(u => u.Id == n.UserId && u.IsActive && !u.IsPendingInvitation));
         if (!string.IsNullOrWhiteSpace(city))
         {
-            var term = city.Trim();
-            query = query.Where(n => n.City != null && n.City.Contains(term));
+            var place = city.Trim();
+            source = source.Where(n => (n.City != null && n.City.Contains(place)) ||
+                (n.ServiceArea != null && n.ServiceArea.Contains(place)));
         }
-        if (skillId.HasValue) query = query.Where(n => n.NurseSkills.Any(s => s.SkillId == skillId.Value));
-        if (minYears.HasValue) query = query.Where(n => n.YearsOfExperience >= minYears.Value);
-        if (maxHourlyRate.HasValue) query = query.Where(n => n.HourlyRate <= maxHourlyRate.Value);
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var term = query.Trim();
+            source = source.Where(n =>
+                db.Users.Any(u => u.Id == n.UserId && u.FullName.Contains(term)) ||
+                (n.City != null && n.City.Contains(term)) ||
+                (n.ServiceArea != null && n.ServiceArea.Contains(term)) ||
+                n.NurseSkills.Any(s => s.Skill.Name.Contains(term)));
+        }
+        if (skillId.HasValue) source = source.Where(n => n.NurseSkills.Any(s => s.SkillId == skillId.Value));
+        if (minYears.HasValue) source = source.Where(n => n.YearsOfExperience >= minYears.Value);
+        if (maxHourlyRate.HasValue) source = source.Where(n => n.HourlyRate <= maxHourlyRate.Value);
+        if (availableFrom.HasValue || availableTo.HasValue)
+            source = source.Where(n => slots.Any(s => s.NurseProfileId == n.Id));
+
+        var cards = source.Select(n => new
+        {
+            n.Id, n.Bio, n.City, n.ServiceArea, n.YearsOfExperience, n.HourlyRate,
+            FullName = db.Users.Where(u => u.Id == n.UserId).Select(u => u.FullName).FirstOrDefault(),
+            Skills = n.NurseSkills.Select(s => new { s.SkillId, s.Skill.Name }).ToList(),
+            AverageRating = db.NurseReviews.Where(r => r.NurseProfileId == n.Id)
+                .Select(r => (double?)r.Rating).Average(),
+            ReviewCount = db.NurseReviews.Count(r => r.NurseProfileId == n.Id),
+            AvatarUrl = (string?)null,
+            NearestFreeSlot = slots.Where(s => s.NurseProfileId == n.Id)
+                .OrderBy(s => s.StartsAtUtc).Select(s => (DateTime?)s.StartsAtUtc).FirstOrDefault()
+        });
+        if (minRating.HasValue)
+            cards = cards.Where(n => n.AverageRating.HasValue && n.AverageRating.Value >= minRating.Value);
+        var ordered = sort == "top-rated"
+            ? cards.OrderByDescending(n => n.AverageRating.HasValue).ThenByDescending(n => n.AverageRating)
+                .ThenByDescending(n => n.ReviewCount).ThenBy(n => n.Id)
+            : cards.OrderByDescending(n => n.YearsOfExperience).ThenBy(n => n.Id);
         return Ok(new
         {
-            page, pageSize, total = await query.CountAsync(ct),
-            items = await query.OrderByDescending(n => n.YearsOfExperience).ThenBy(n => n.Id)
-                .Skip((page - 1) * pageSize).Take(pageSize)
-                .Select(n => new
-                {
-                    n.Id, n.Bio, n.City, n.ServiceArea, n.YearsOfExperience, n.HourlyRate,
-                    FullName = db.Users.Where(u => u.Id == n.UserId)
-                        .Select(u => u.FullName).FirstOrDefault(),
-                    Skills = n.NurseSkills.Select(s => new { s.SkillId, s.Skill.Name }).ToList()
-                }).ToListAsync(ct)
+            page, pageSize, total = await cards.CountAsync(ct),
+            items = await ordered.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct)
         });
     }
 
@@ -80,10 +119,34 @@ public sealed class NursesController(DareCareDbContext db) : ControllerBase
             .GroupBy(r => r.NurseProfileId)
             .Select(g => new { Count = g.Count(), Average = g.Average(r => (double)r.Rating) })
             .SingleOrDefaultAsync(ct);
+        var now = DateTime.UtcNow;
+        var nearestFreeSlot = await db.AvailabilitySlots.AsNoTracking()
+            .Where(s => s.NurseProfileId == nurseId && s.StartsAtUtc > now &&
+                !db.Bookings.Any(b => b.AvailabilitySlotId == s.Id &&
+                    b.Status != BookingStatus.Cancelled && b.Status != BookingStatus.Rejected))
+            .OrderBy(s => s.StartsAtUtc).Select(s => (DateTime?)s.StartsAtUtc).FirstOrDefaultAsync(ct);
         return Ok(new { profile.Id, profile.Bio, profile.City, profile.ServiceArea,
             profile.YearsOfExperience, profile.HourlyRate, profile.FullName, profile.Skills,
+            nearestFreeSlot, avatarUrl = (string?)null, qualifications = Array.Empty<string>(),
             reviewCount = ratings?.Count ?? 0,
             averageRating = ratings is null ? (double?)null : Math.Round(ratings.Average, 1) });
+    }
+
+    [HttpGet("{nurseId:guid}/testimonials")]
+    public async Task<IActionResult> Testimonials(Guid nurseId, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20, CancellationToken ct = default)
+    {
+        if (page is < 1 or > 100000 || pageSize is < 1 or > 50) return BadRequest();
+        if (!await db.Nurses.AnyAsync(n => n.Id == nurseId && n.IsApproved &&
+            db.Users.Any(u => u.Id == n.UserId && u.IsActive && !u.IsPendingInvitation), ct))
+            return NotFound();
+        var reviews = db.NurseReviews.AsNoTracking().Where(r => r.NurseProfileId == nurseId &&
+            r.TestimonialApproved && r.TestimonialText != null);
+        return Ok(new { page, pageSize, total = await reviews.CountAsync(ct),
+            items = await reviews.OrderByDescending(r => r.CreatedAtUtc).ThenBy(r => r.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(r => new { r.Id, r.Rating, text = r.TestimonialText, r.CreatedAtUtc, displayName = "Verified patient" })
+                .ToListAsync(ct) });
     }
 
     [HttpGet("me/slots")]

@@ -74,6 +74,46 @@ public sealed class ReviewsController(DareCareDbContext db) : ControllerBase
                 r.Rating, r.Comment, r.CreatedAtUtc }).ToListAsync(ct));
     }
 
+    [HttpPut("{id:guid}/testimonial")]
+    [Authorize(Roles = AppRoles.Patient)]
+    public async Task<IActionResult> SaveTestimonial(Guid id, [FromBody] SaveTestimonialRequest input, CancellationToken ct)
+    {
+        var patientId = User.CurrentUserId();
+        var text = input.ConsentToPublish ? input.Text?.Trim() : null;
+        if (input.ConsentToPublish && string.IsNullOrWhiteSpace(text)) return BadRequest();
+        var version = text is null ? (Guid?)null : Guid.NewGuid();
+        var changed = await db.NurseReviews.Where(r => r.Id == id && r.PatientUserId == patientId)
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.TestimonialText, text)
+                .SetProperty(r => r.TestimonialVersion, version)
+                .SetProperty(r => r.TestimonialApproved, false), ct);
+        return changed == 0 ? NotFound() : NoContent();
+    }
+
+    [HttpPatch("{id:guid}/testimonial/approval")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> ApproveTestimonial(Guid id, [FromBody] ApproveTestimonialRequest input, CancellationToken ct)
+    {
+        if (input.Version == Guid.Empty) return BadRequest();
+        var changed = await db.NurseReviews.Where(r => r.Id == id &&
+            r.TestimonialText != null && r.TestimonialVersion == input.Version)
+            .ExecuteUpdateAsync(u => u.SetProperty(r => r.TestimonialApproved, input.Approved!.Value), ct);
+        return changed == 0 ? Conflict() : NoContent();
+    }
+
+    [HttpGet("admin/testimonials")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<IActionResult> PendingTestimonials([FromQuery] int page = 1, [FromQuery] int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        if (page is < 1 or > 100000 || pageSize is < 1 or > 50) return BadRequest();
+        var pending = db.NurseReviews.AsNoTracking().Where(r => r.TestimonialText != null && !r.TestimonialApproved);
+        return Ok(new { page, pageSize, total = await pending.CountAsync(ct),
+            items = await pending.OrderByDescending(r => r.CreatedAtUtc).ThenBy(r => r.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(r => new { r.Id, r.NurseProfileId, r.Rating, text = r.TestimonialText, version = r.TestimonialVersion, r.CreatedAtUtc })
+                .ToListAsync(ct) });
+    }
+
     [HttpGet("nurses/{nurseProfileId:guid}/summary")]
     [AllowAnonymous]
     public async Task<IActionResult> NurseSummary(Guid nurseProfileId, CancellationToken ct)

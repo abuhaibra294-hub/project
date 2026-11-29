@@ -1,4 +1,6 @@
+using System.Data;
 using DareCare.Api.Security;
+using DareCare.Api.Services;
 using DareCare.Application.Contracts;
 using DareCare.Domain;
 using DareCare.Domain.Entities;
@@ -19,7 +21,9 @@ public sealed class BookingsController(DareCareDbContext db) : ControllerBase
         query.Select(x => new BookingResponse(
             x.Id, x.PatientUserId, x.NurseProfileId, x.AvailabilitySlotId,
             x.Service.Name, x.Slot.StartsAtUtc, x.Slot.EndsAtUtc,
-            x.ServiceAddress, x.PriceAtBooking, x.Status));
+            x.ServiceAddress, x.PriceAtBooking, x.Status,
+            new BookingRecipient(x.FamilyMemberId, x.RecipientFullName, x.RecipientRelationship ?? "Self"),
+            x.CareNotes));
 
     [HttpGet("mine")]
     [Authorize(Roles = AppRoles.Patient + "," + AppRoles.Nurse)]
@@ -106,6 +110,15 @@ public sealed class BookingsController(DareCareDbContext db) : ControllerBase
             input.NurseProfileId == Guid.Empty)
             return BadRequest(new { message = "Service, nurse and slot ids are required." });
         var patientId = User.CurrentUserId();
+        var member = input.FamilyMemberId.HasValue
+            ? await db.PatientFamilyMembers.AsNoTracking().SingleOrDefaultAsync(m =>
+                m.Id == input.FamilyMemberId.Value && m.PatientUserId == patientId, ct)
+            : null;
+        if (input.FamilyMemberId.HasValue && member is null)
+            return BadRequest(new { message = "Family member is unavailable." });
+        var recipientName = member?.FullName ?? await db.Users.AsNoTracking()
+            .Where(u => u.Id == patientId).Select(u => u.FullName).SingleAsync(ct);
+        var relationship = member?.Relationship ?? "Self";
         string serviceAddress;
         if (input.AddressId.HasValue)
         {
@@ -149,6 +162,10 @@ public sealed class BookingsController(DareCareDbContext db) : ControllerBase
             AvailabilitySlotId = slot.Id,
             CareServiceId = service.Id,
             ServiceAddress = serviceAddress,
+            FamilyMemberId = member?.Id,
+            RecipientFullName = recipientName,
+            RecipientRelationship = relationship,
+            CareNotes = string.IsNullOrWhiteSpace(input.CareNotes) ? null : input.CareNotes.Trim(),
             PriceAtBooking = service.BasePrice
         };
         db.Bookings.Add(booking);
@@ -173,8 +190,71 @@ public sealed class BookingsController(DareCareDbContext db) : ControllerBase
         }
         var response = new BookingResponse(booking.Id, patientId, nurse.Id, slot.Id,
             service.Name, slot.StartsAtUtc, slot.EndsAtUtc, booking.ServiceAddress,
-            booking.PriceAtBooking, booking.Status);
+            booking.PriceAtBooking, booking.Status,
+            new BookingRecipient(booking.FamilyMemberId, recipientName, relationship), booking.CareNotes);
         return CreatedAtAction(nameof(Get), new { id = booking.Id }, response);
+    }
+
+    [HttpPost("{id:guid}/reschedule")]
+    [Authorize(Roles = AppRoles.Patient)]
+    public async Task<IActionResult> Reschedule(Guid id, [FromBody] RescheduleBookingRequest input, CancellationToken ct)
+    {
+        if (input.AvailabilitySlotId == Guid.Empty)
+            return BadRequest(new { message = "A valid new availabilitySlotId is required." });
+        try
+        {
+            // Serialize availability checks with the update. The filtered unique
+            // index and Booking.Version also protect against concurrent writes.
+            await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            var booking = await db.Bookings.Include(b => b.Nurse).Include(b => b.Slot)
+                .Include(b => b.Service).SingleOrDefaultAsync(b => b.Id == id, ct);
+            if (booking is null) return NotFound();
+            if (booking.PatientUserId != User.CurrentUserId()) return Forbid();
+            if (booking.Status is not (BookingStatus.Pending or BookingStatus.Accepted) ||
+                booking.Slot.StartsAtUtc <= DateTime.UtcNow)
+                return Conflict(new { message = "Only future pending or accepted visits may be rescheduled." });
+            if (booking.AvailabilitySlotId == input.AvailabilitySlotId)
+                return BadRequest(new { message = "Choose a different appointment time." });
+            if (!booking.Nurse.IsApproved || !booking.Service.IsActive ||
+                !await db.Users.AnyAsync(u => u.Id == booking.Nurse.UserId && u.IsActive && !u.IsPendingInvitation, ct) ||
+                !await db.NurseSkills.AnyAsync(s => s.NurseProfileId == booking.NurseProfileId &&
+                    s.SkillId == booking.Service.RequiredSkillId, ct))
+                return Conflict(new { message = "The caregiver or service is no longer eligible." });
+            var next = await db.AvailabilitySlots.AsNoTracking().SingleOrDefaultAsync(s =>
+                s.Id == input.AvailabilitySlotId && s.NurseProfileId == booking.NurseProfileId, ct);
+            if (next is null || next.StartsAtUtc <= DateTime.UtcNow ||
+                next.EndsAtUtc - next.StartsAtUtc < TimeSpan.FromMinutes(booking.Service.DurationMinutes))
+                return BadRequest(new { message = "Choose an eligible future slot with the same caregiver." });
+            if (await db.Bookings.AnyAsync(b => b.AvailabilitySlotId == next.Id &&
+                b.Status != BookingStatus.Cancelled && b.Status != BookingStatus.Rejected, ct))
+                return Conflict(new { message = "The selected slot is already booked." });
+
+            var previous = booking.Slot.StartsAtUtc;
+            booking.RescheduleTo(next.Id);
+            db.Notifications.Add(new UserNotification
+            {
+                RecipientUserId = booking.Nurse.UserId,
+                Title = "Visit reschedule requested",
+                Message = "A patient requested a new appointment time. Please confirm the updated visit.",
+                ReferenceType = "Booking", ReferenceId = booking.Id
+            });
+            db.AuditEvents.Add(new AuditEvent
+            {
+                ActorUserId = booking.PatientUserId,
+                Action = $"booking.rescheduled:{previous:O}:{next.StartsAtUtc:O}",
+                EntityType = "Booking", EntityId = booking.Id.ToString()
+            });
+            await db.SaveChangesAsync(ct);
+            var response = await Project(db.Bookings.AsNoTracking().Where(b => b.Id == id)).SingleAsync(ct);
+            await tx.CommitAsync(ct);
+            return Ok(response);
+        }
+        catch (DbUpdateConcurrencyException)
+        { return Conflict(new { message = "The booking changed. Reload and retry." }); }
+        catch (DbUpdateException ex) when (DbConflict.IsUniqueViolation(ex))
+        { return Conflict(new { message = "The selected slot was just booked. Choose another time." }); }
+        catch (Exception ex) when (DbConflict.IsRetryableWriteConflict(ex))
+        { return Conflict(new { message = "Availability changed concurrently. Reload and retry." }); }
     }
 
     [HttpPost("{id:guid}/accept")]
@@ -214,13 +294,15 @@ public sealed class BookingsController(DareCareDbContext db) : ControllerBase
         {
             return Conflict(new { message = $"Booking cannot change from {booking.Status} to {next}." });
         }
-        db.Notifications.Add(new UserNotification
-        {
-            RecipientUserId = byPatient ? booking.Nurse.UserId : booking.PatientUserId,
-            Title = "Booking status updated",
-            Message = $"Your home-care booking status changed to {next}.",
-            ReferenceType = "Booking", ReferenceId = booking.Id
-        });
+        var recipient = byPatient ? booking.Nurse.UserId : booking.PatientUserId;
+        if (byPatient || await PatientNotificationRules.BookingUpdatesEnabled(db, recipient, ct))
+            db.Notifications.Add(new UserNotification
+            {
+                RecipientUserId = recipient,
+                Title = "Booking status updated",
+                Message = $"Your home-care booking status changed to {next}.",
+                ReferenceType = "Booking", ReferenceId = booking.Id
+            });
         db.AuditEvents.Add(new AuditEvent
         {
             ActorUserId = currentId, Action = $"booking.{next.ToString().ToLowerInvariant()}",

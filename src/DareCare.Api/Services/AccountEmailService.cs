@@ -47,11 +47,20 @@ public sealed class AccountEmailService(
 
     public Task SendOtpAsync(ApplicationUser user, string code, EmailOtpPurpose purpose, int lifetimeMinutes, CancellationToken ct)
     {
-        var action = purpose == EmailOtpPurpose.VerifyEmail ? "verify your email" : "reset your password";
+        var action = purpose switch
+        {
+            EmailOtpPurpose.VerifyEmail => "verify your email",
+            EmailOtpPurpose.ChangeEmail => "confirm your new email address",
+            _ => "reset your password"
+        };
         return SendAsync(user.Email!, $"DareCare code to {action}",
             $"Your DareCare code to {action}:\n{code}\n\n" +
             $"This code expires in {lifetimeMinutes} minutes and can be used once. If you did not request it, ignore this message.", ct);
     }
+
+    public Task SendCareAlertAsync(string email, CancellationToken ct) =>
+        SendAsync(email, "DareCare notification",
+            "You have an update in DareCare. Sign in to the app to view it.", ct);
 
     private async Task SendAsync(string to, string subject, string body, CancellationToken ct)
     {

@@ -87,7 +87,19 @@ jobs:
               DARECARE_CI_ADMIN_EMAIL=ci-admin@example.test \
                 DARECARE_CI_ADMIN_PASSWORD="$admin_pass" \
                 python3 scripts/ci_onboarding_booking.py
-              exit 0
+              # Reset per-process auth limits so the Patient suite starts with its own quota.
+              docker restart darecare-render-demo-ci >/dev/null
+              for restart_attempt in $(seq 1 45); do
+                if curl --silent --fail http://127.0.0.1:18080/health/ready >/dev/null; then
+                  DARECARE_CI_ADMIN_EMAIL=ci-admin@example.test \
+                    DARECARE_CI_ADMIN_PASSWORD="$admin_pass" \
+                    python3 scripts/ci_patient_api.py
+                  exit 0
+                fi
+                sleep 2
+              done
+              echo "DareCare did not come back after the CI test restart." >&2
+              exit 1
             fi
             sleep 2
           done

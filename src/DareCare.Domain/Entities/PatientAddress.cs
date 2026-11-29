@@ -9,6 +9,9 @@ public sealed class PatientAddress
     public string City { get; set; } = string.Empty;
     public string FullAddress { get; set; } = string.Empty;
     public string? Notes { get; set; }
+    public string? BuildingDetails { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public bool IsDefault { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;

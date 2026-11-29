@@ -100,8 +100,13 @@ builder.Services.AddScoped<AuthenticatorService>();
 builder.Services.AddScoped<GoogleAccountService>();
 builder.Services.AddSingleton<IGoogleIdentityVerifier, GoogleIdentityVerifier>();
 builder.Services.AddScoped<IPrivatePrescriptionStorage, PrivatePrescriptionStorage>();
+builder.Services.AddSingleton<CareAttachmentScanner>();
+builder.Services.AddHttpClient(nameof(FirebaseCarePush), client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<FirebaseCarePush>();
+builder.Services.AddHostedService<PatientNotificationWorker>();
 builder.Services.AddSingleton<DevelopmentEmailOutbox>();
-builder.Services.AddScoped<IAccountEmailService, AccountEmailService>();
+builder.Services.AddScoped<AccountEmailService>();
+builder.Services.AddScoped<IAccountEmailService>(services => services.GetRequiredService<AccountEmailService>());
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -171,6 +176,24 @@ builder.Services.AddRateLimiter(options =>
         factory: _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 6,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.AddPolicy("care-attachment", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub") ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 6,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.AddPolicy("care-message", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub") ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 45,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
             AutoReplenishment = true
@@ -322,7 +345,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<DareCareDbContext>();
     if (useSqlite)
-        await db.Database.EnsureCreatedAsync();
+        await SqlitePatientApiSchema.InitializeAsync(db);
     else
     {
         // Never modify a persistent SQL Server database from API startup.

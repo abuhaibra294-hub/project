@@ -25,14 +25,17 @@ public sealed class SupportController(DareCareDbContext db) : ControllerBase
             string.IsNullOrWhiteSpace(input.Message) || input.Message.Trim().Length < 10)
             return BadRequest(new { message = "Please provide a subject and a description." });
         var userId = User.CurrentUserId();
-        var ticket = SupportTicket.Create(userId, input.Category, input.Subject);
+        if (input.BookingId.HasValue && (input.Category != SupportTicketCategory.Booking ||
+            !await db.Bookings.AnyAsync(b => b.Id == input.BookingId.Value && b.PatientUserId == userId, ct)))
+            return BadRequest(new { message = "Select one of your bookings for a booking-related ticket." });
+        var ticket = SupportTicket.Create(userId, input.Category, input.Subject, input.BookingId);
         db.SupportTickets.Add(ticket);
         db.SupportMessages.Add(SupportMessage.Create(ticket.Id, userId, input.Message, false));
         db.AuditEvents.Add(Audit(userId, "support.created", ticket.Id));
         await NotifyAdmins(ticket.Id, userId, ct);
         await db.SaveChangesAsync(ct);
         return CreatedAtAction(nameof(Get), new { id = ticket.Id },
-            new { ticket.Id, ticket.Subject, ticket.Category, ticket.Status, ticket.CreatedAtUtc });
+            new { ticket.Id, ticket.Subject, ticket.Category, ticket.Status, ticket.BookingId, ticket.CreatedAtUtc });
     }
 
     [HttpGet("tickets/mine")]
@@ -60,7 +63,7 @@ public sealed class SupportController(DareCareDbContext db) : ControllerBase
         var messages = db.SupportMessages.AsNoTracking().Where(m => m.SupportTicketId == ticket.Id);
         return Ok(new
         {
-            ticket.Id, ticket.Subject, ticket.Category, ticket.Status,
+            ticket.Id, ticket.Subject, ticket.Category, ticket.Status, ticket.BookingId,
             ticket.CreatedAtUtc, ticket.UpdatedAtUtc, messagePage, messagePageSize,
             totalMessages = await messages.CountAsync(ct),
             messages = await messages.OrderBy(m => m.CreatedAtUtc).ThenBy(m => m.Id)
@@ -144,11 +147,11 @@ public sealed class SupportController(DareCareDbContext db) : ControllerBase
 
     private sealed record TicketSummary(Guid Id, Guid OwnerUserId, string Subject,
         SupportTicketCategory Category, SupportTicketStatus Status,
-        DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
+        DateTime CreatedAtUtc, DateTime UpdatedAtUtc, Guid? BookingId);
 
     private static IQueryable<TicketSummary> Summaries(IQueryable<SupportTicket> tickets) =>
         tickets.Select(t => new TicketSummary(t.Id, t.OwnerUserId, t.Subject, t.Category,
-            t.Status, t.CreatedAtUtc, t.UpdatedAtUtc));
+            t.Status, t.CreatedAtUtc, t.UpdatedAtUtc, t.BookingId));
 
     private async Task NotifyAdmins(Guid ticketId, Guid excludeUser, CancellationToken ct)
     {

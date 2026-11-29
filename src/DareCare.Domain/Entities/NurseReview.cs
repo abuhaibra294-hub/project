@@ -13,6 +13,10 @@ public sealed class NurseReview
     public string? Comment { get; private set; }
     public DateTime CreatedAtUtc { get; private set; } = DateTime.UtcNow;
 
+    public string? TestimonialText { get; set; }
+    public Guid? TestimonialVersion { get; set; }
+    public bool TestimonialApproved { get; set; }
+
     private NurseReview() { } // EF Core
 
     public static NurseReview Create(Guid bookingId, Guid patientId, Guid nurseId,

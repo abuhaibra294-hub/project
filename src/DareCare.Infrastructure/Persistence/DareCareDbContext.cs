@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace DareCare.Infrastructure.Persistence;
 
-public sealed class DareCareDbContext(DbContextOptions<DareCareDbContext> options)
+public sealed partial class DareCareDbContext(DbContextOptions<DareCareDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<PatientProfile> Patients => Set<PatientProfile>();
@@ -253,9 +253,11 @@ public sealed class DareCareDbContext(DbContextOptions<DareCareDbContext> option
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        ConfigurePatientApi(modelBuilder);
+
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
-            foreach (var property in entityType.GetProperties().Where(p => p.ClrType == typeof(DateTime)))
+            foreach (var property in entityType.GetProperties().Where(p => (Nullable.GetUnderlyingType(p.ClrType) ?? p.ClrType) == typeof(DateTime)))
             {
                 property.SetValueConverter(new ValueConverter<DateTime, DateTime>(
                     value => value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime(),
