@@ -96,7 +96,6 @@ public sealed class AdminController(
         };
         var profile = new PharmacyProfile
         {
-            UserId = account.Id,
             BusinessName = input.BusinessName.Trim(),
             LicenseNumber = license,
             City = input.City.Trim(),
@@ -110,6 +109,7 @@ public sealed class AdminController(
             if (!created.Succeeded) return BadRequest(new { errors = created.Errors.Select(e => e.Description) });
             var role = await users.AddToRoleAsync(account, AppRoles.Pharmacy);
             if (!role.Succeeded) return Problem("Could not assign Pharmacy role.", statusCode: 500);
+            profile.UserId = account.Id;
             db.Pharmacies.Add(profile);
             Audit("pharmacy.invited", "PharmacyProfile", profile.Id.ToString());
             try { await db.SaveChangesAsync(ct); }
