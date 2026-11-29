@@ -14,6 +14,11 @@ public sealed class CreateBookingRequest
     public string? ServiceAddress { get; set; }
 }
 
+public sealed class RescheduleBookingRequest
+{
+    public Guid AvailabilitySlotId { get; set; }
+}
+
 public sealed record BookingResponse(
     Guid Id,
     Guid PatientUserId,

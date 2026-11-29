@@ -997,7 +997,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/nurses/search?city=&skillId=&minYears=&maxHourlyRate=&page=&pageSize=",
+              "raw": "{{baseUrl}}/api/v1/nurses/search?city=&skillId=&minYears=&maxHourlyRate=&page=&pageSize=&query=&minRating=&availableFrom=&availableTo=&sort=",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1035,6 +1035,31 @@
                 },
                 {
                   "key": "pageSize",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "query",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "minRating",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "availableFrom",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "availableTo",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
                   "value": "",
                   "disabled": true
                 }
@@ -1335,6 +1360,56 @@
                   "type": "string"
                 }
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /api/v1/bookings/{id}/reschedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/reschedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "bookings",
+                "{{bookingId}}",
+                "reschedule"
+              ]
+            },
+            "description": "Roles: Patient",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{patientToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"availabilitySlotId\": \"{{availabilitySlotId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []

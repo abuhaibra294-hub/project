@@ -2398,6 +2398,48 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "availableFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "availableTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4108,6 +4150,59 @@
           }
         }
       }
+    },
+    "/api/v1/bookings/{id}/reschedule": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Bookings: Reschedule",
+        "operationId": "Bookings_Reschedule",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleBookingRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4916,6 +5011,15 @@
           "pharmacyProfileId",
           "file"
         ]
+      },
+      "RescheduleBookingRequest": {
+        "type": "object",
+        "properties": {
+          "availabilitySlotId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       }
     }
   }

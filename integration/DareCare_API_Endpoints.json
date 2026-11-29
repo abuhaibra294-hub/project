@@ -1,7 +1,7 @@
 {
   "version": "v1",
   "source": "ASP.NET C# controller route attributes",
-  "count": 100,
+  "count": 101,
   "endpoints": [
     {
       "method": "GET",
@@ -278,6 +278,13 @@
       "path": "/api/v1/bookings/{id}/reject",
       "roles": [
         "Nurse"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bookings/{id}/reschedule",
+      "roles": [
+        "Patient"
       ]
     },
     {

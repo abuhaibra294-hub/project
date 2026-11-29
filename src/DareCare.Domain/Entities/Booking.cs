@@ -18,6 +18,20 @@ public sealed class Booking
     public byte[] RowVersion { get; set; } = [];
     public Guid Version { get; private set; } = Guid.NewGuid(); // SQLite/SQL Server concurrency
 
+    // A changed appointment must be accepted again by its caregiver.
+    // The controller verifies slot ownership, availability and duration.
+    public void RescheduleTo(Guid slotId)
+    {
+        if (slotId == Guid.Empty || slotId == AvailabilitySlotId)
+            throw new ArgumentException("Choose a different valid slot.", nameof(slotId));
+        if (Status is not (BookingStatus.Pending or BookingStatus.Accepted))
+            throw new InvalidOperationException("Only pending or accepted visits can be rescheduled.");
+        AvailabilitySlotId = slotId;
+        Status = BookingStatus.Pending;
+        UpdatedAtUtc = DateTime.UtcNow;
+        Version = Guid.NewGuid();
+    }
+
     // No skip between states: protects the nurse/patient booking workflow.
     public void TransitionTo(BookingStatus next)
     {
