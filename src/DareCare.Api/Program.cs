@@ -366,6 +366,8 @@ using (var scope = app.Services.CreateScope())
     await InitialDataSeeder.SeedAsync(scope.ServiceProvider,
         allowBootstrap ? builder.Configuration["BootstrapAdmin:Email"] : null,
         allowBootstrap ? builder.Configuration["BootstrapAdmin:Password"] : null);
+    if (demoSqlite && useSqlite && builder.Configuration.GetValue<bool>("Demo:SeedQaData"))
+        await DemoQaSeeder.SeedAsync(scope.ServiceProvider, builder.Configuration["Demo:QaPassword"]);
 }
 await app.RunAsync();
 
