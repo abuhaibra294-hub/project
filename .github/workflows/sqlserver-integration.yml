@@ -119,10 +119,6 @@ jobs:
           echo "::add-mask::$BootstrapAdmin__Password"
           start_api
           python3 scripts/ci_http_smoke.py
-          DARECARE_CI_ADMIN_EMAIL="$BootstrapAdmin__Email" \
-            DARECARE_CI_ADMIN_PASSWORD="$BootstrapAdmin__Password" \
-            python3 scripts/ci_patient_api.py
-          unset BootstrapAdmin__AllowOneTimeStaging BootstrapAdmin__Email BootstrapAdmin__Password
           python3 scripts/ci_sqlserver_persistence.py seed
           cleanup
           api_pid=""
@@ -132,6 +128,9 @@ jobs:
             --configuration Release --no-build > "$RUNNER_TEMP/migration-repeat.log" 2>&1
           start_api
           python3 scripts/ci_sqlserver_persistence.py verify
+          DARECARE_CI_ADMIN_EMAIL="$BootstrapAdmin__Email" \
+            DARECARE_CI_ADMIN_PASSWORD="$BootstrapAdmin__Password" \
+            python3 scripts/ci_patient_api.py
           echo "PASS SQL Server: migration, real HTTP, nurse slot concurrency and restart persistence."
       - name: Cleanup isolated SQL Server
         if: always()
