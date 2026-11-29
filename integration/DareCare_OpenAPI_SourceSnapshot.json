@@ -677,6 +677,92 @@
         }
       }
     },
+    "/api/v1/auth/email-change/confirm": {
+      "post": {
+        "tags": [
+          "EmailChange"
+        ],
+        "summary": "EmailChange: Confirm",
+        "operationId": "EmailChange_Confirm",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Requires bearer token.",
+        "x-darecare-roles": [
+          "Authenticated"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email-change/request": {
+      "post": {
+        "tags": [
+          "EmailChange"
+        ],
+        "summary": "EmailChange: RequestChange",
+        "operationId": "EmailChange_RequestChange",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Requires bearer token.",
+        "x-darecare-roles": [
+          "Authenticated"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestEmailChange"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/forgot-password": {
       "post": {
         "tags": [
@@ -1551,6 +1637,59 @@
         ]
       }
     },
+    "/api/v1/bookings/{id}/reschedule": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Bookings: Reschedule",
+        "operationId": "Bookings_Reschedule",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleBookingRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bookings/{id}/start": {
       "post": {
         "tags": [
@@ -1639,6 +1778,412 @@
         ]
       }
     },
+    "/api/v1/care-requests": {
+      "post": {
+        "tags": [
+          "CareRequests"
+        ],
+        "summary": "CareRequests: Create",
+        "operationId": "CareRequests_Create",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCareRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Conversations: All",
+        "operationId": "Conversations_All",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Nurse, Patient.",
+        "x-darecare-roles": [
+          "Nurse",
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Conversations: Open",
+        "operationId": "Conversations_Open",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenConversationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{id}/attachments": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Conversations: Upload",
+        "operationId": "Conversations_Upload",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Nurse, Patient.",
+        "x-darecare-roles": [
+          "Nurse",
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadCareAttachmentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{id}/attachments/{attachmentId}": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Conversations: Download",
+        "operationId": "Conversations_Download",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Nurse, Patient.",
+        "x-darecare-roles": [
+          "Nurse",
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/messages": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Conversations: Messages",
+        "operationId": "Conversations_Messages",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Nurse, Patient.",
+        "x-darecare-roles": [
+          "Nurse",
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Conversations: Send",
+        "operationId": "Conversations_Send",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Nurse, Patient.",
+        "x-darecare-roles": [
+          "Nurse",
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendCareMessageRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{id}/read": {
+      "patch": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Conversations: MarkRead",
+        "operationId": "Conversations_MarkRead",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Nurse, Patient.",
+        "x-darecare-roles": [
+          "Nurse",
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/dashboard/me": {
       "get": {
         "tags": [
@@ -1684,6 +2229,92 @@
           "Admin"
         ],
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/devices/push-token": {
+      "post": {
+        "tags": [
+          "PushDevices"
+        ],
+        "summary": "PushDevices: Register",
+        "operationId": "PushDevices_Register",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushTokenRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/devices/push-token/{id}": {
+      "delete": {
+        "tags": [
+          "PushDevices"
+        ],
+        "summary": "PushDevices: Revoke",
+        "operationId": "PushDevices_Revoke",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success. HTTP status and response shape depend on controller branch."
@@ -1908,6 +2539,38 @@
           },
           "400": {
             "description": "Malformed request / validation error."
+          }
+        }
+      }
+    },
+    "/api/v1/matching/nurses/questionnaire": {
+      "post": {
+        "tags": [
+          "Matching"
+        ],
+        "summary": "Matching: Questionnaire",
+        "operationId": "Matching_Questionnaire",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Public endpoint.",
+        "x-darecare-roles": [
+          "Public"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NurseQuestionnaireRequest"
+              }
+            }
           }
         }
       }
@@ -2503,6 +3166,54 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          }
+        }
+      }
+    },
+    "/api/v1/nurses/{nurseId}/testimonials": {
+      "get": {
+        "tags": [
+          "Nurses"
+        ],
+        "summary": "Nurses: Testimonials",
+        "operationId": "Nurses_Testimonials",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Public endpoint.",
+        "x-darecare-roles": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "nurseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
             }
           }
         ],
@@ -3219,6 +3930,248 @@
         ]
       }
     },
+    "/api/v1/patients/me/family-members": {
+      "get": {
+        "tags": [
+          "PatientFamily"
+        ],
+        "summary": "PatientFamily: All",
+        "operationId": "PatientFamily_All",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "PatientFamily"
+        ],
+        "summary": "PatientFamily: Create",
+        "operationId": "PatientFamily_Create",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFamilyMemberRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/me/family-members/{id}": {
+      "get": {
+        "tags": [
+          "PatientFamily"
+        ],
+        "summary": "PatientFamily: Get",
+        "operationId": "PatientFamily_Get",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "PatientFamily"
+        ],
+        "summary": "PatientFamily: Update",
+        "operationId": "PatientFamily_Update",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFamilyMemberRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/me/notification-preferences": {
+      "get": {
+        "tags": [
+          "PatientNotificationPreferences"
+        ],
+        "summary": "PatientNotificationPreferences: Get",
+        "operationId": "PatientNotificationPreferences_Get",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "PatientNotificationPreferences"
+        ],
+        "summary": "PatientNotificationPreferences: Update",
+        "operationId": "PatientNotificationPreferences_Update",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferences"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pharmacies/available": {
       "get": {
         "tags": [
@@ -3320,6 +4273,86 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdatePharmacyRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts": {
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Posts: All",
+        "operationId": "Posts_All",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Public endpoint.",
+        "x-darecare-roles": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Posts: Publish",
+        "operationId": "Posts_Publish",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Admin.",
+        "x-darecare-roles": [
+          "Admin"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishCarePostRequest"
               }
             }
           }
@@ -3521,6 +4554,56 @@
         ]
       }
     },
+    "/api/v1/reviews/admin/testimonials": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Reviews: PendingTestimonials",
+        "operationId": "Reviews_PendingTestimonials",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Admin.",
+        "x-darecare-roles": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/reviews/bookings/{bookingId}": {
       "post": {
         "tags": [
@@ -3680,6 +4763,112 @@
             "BearerAuth": []
           }
         ]
+      }
+    },
+    "/api/v1/reviews/{id}/testimonial": {
+      "put": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Reviews: SaveTestimonial",
+        "operationId": "Reviews_SaveTestimonial",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTestimonialRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/{id}/testimonial/approval": {
+      "patch": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Reviews: ApproveTestimonial",
+        "operationId": "Reviews_ApproveTestimonial",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Admin.",
+        "x-darecare-roles": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveTestimonialRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/services": {
@@ -4150,59 +5339,6 @@
           }
         }
       }
-    },
-    "/api/v1/bookings/{id}/reschedule": {
-      "post": {
-        "tags": [
-          "Bookings"
-        ],
-        "summary": "Bookings: Reschedule",
-        "operationId": "Bookings_Reschedule",
-        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
-        "x-darecare-roles": [
-          "Patient"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success. HTTP status and response shape depend on controller branch."
-          },
-          "400": {
-            "description": "Malformed request / validation error."
-          },
-          "401": {
-            "description": "Missing / expired access token."
-          },
-          "403": {
-            "description": "Insufficient role or object-level permission."
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RescheduleBookingRequest"
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -4598,10 +5734,29 @@
             "format": "uuid",
             "nullable": true
           },
+          "familyMemberId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "careNotes": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          },
           "serviceAddress": {
             "type": "string",
             "maxLength": 400,
             "nullable": true
+          }
+        }
+      },
+      "RescheduleBookingRequest": {
+        "type": "object",
+        "properties": {
+          "availabilitySlotId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -4655,6 +5810,14 @@
           },
           "status": {
             "$ref": "#/components/schemas/BookingStatus"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/BookingRecipient",
+            "nullable": true
+          },
+          "careNotes": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -4668,6 +5831,175 @@
           "serviceAddress",
           "priceAtBooking",
           "status"
+        ]
+      },
+      "OpenConversationRequest": {
+        "type": "object",
+        "properties": {
+          "nurseProfileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "SendCareMessageRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "nullable": true
+          },
+          "attachmentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "ConversationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nurseProfileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "latestMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "latestMessageAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "unreadCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "nurseProfileId",
+          "counterpartyName",
+          "unreadCount"
+        ]
+      },
+      "CareAttachmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "contentType",
+          "size"
+        ]
+      },
+      "CareMessageResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "senderUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareAttachmentResponse"
+            }
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "senderUserId",
+          "attachments",
+          "createdAtUtc"
+        ]
+      },
+      "ReadStateResponse": {
+        "type": "object",
+        "properties": {
+          "markedRead": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "markedRead"
+        ]
+      },
+      "RequestEmailChange": {
+        "type": "object",
+        "properties": {
+          "newEmail": {
+            "type": "string",
+            "maxLength": 256,
+            "format": "email"
+          },
+          "currentPassword": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "newEmail",
+          "currentPassword"
+        ]
+      },
+      "ConfirmEmailChange": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 6
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "UpdateNurseProfileRequest": {
@@ -4723,6 +6055,247 @@
             "format": "date-time"
           }
         }
+      },
+      "SaveFamilyMemberRequest": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "relationship": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "careNotes": {
+            "type": "string",
+            "maxLength": 1000,
+            "nullable": true
+          }
+        },
+        "required": [
+          "fullName",
+          "relationship"
+        ]
+      },
+      "CreateCareRequest": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "preferredStartsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "city",
+          "description"
+        ]
+      },
+      "NurseQuestionnaireRequest": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "careType": {
+            "type": "string",
+            "maxLength": 180,
+            "nullable": true
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "recipientRelationship": {
+            "type": "string",
+            "maxLength": 32,
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 120,
+            "nullable": true
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "skillIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "PublishCarePostRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "notifyCareTip": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ]
+      },
+      "SaveTestimonialRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "consentToPublish": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApproveTestimonialRequest": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "approved"
+        ]
+      },
+      "FamilyMemberResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string"
+          },
+          "careNotes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "relationship"
+        ]
+      },
+      "BookingRecipient": {
+        "type": "object",
+        "properties": {
+          "familyMemberId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "relationship": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "relationship"
+        ]
+      },
+      "NotificationPreferences": {
+        "type": "object",
+        "properties": {
+          "bookingUpdates": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "visitReminders": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "messages": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "careTips": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "pushEnabled": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "emailEnabled": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "bookingUpdates",
+          "visitReminders",
+          "messages",
+          "careTips",
+          "pushEnabled",
+          "emailEnabled"
+        ]
+      },
+      "RegisterPushTokenRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "platform": {
+            "type": "string",
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "token",
+          "platform"
+        ]
       },
       "QuotePrescriptionRequest": {
         "type": "object",
@@ -4870,7 +6443,8 @@
         "type": "object",
         "properties": {
           "webClientId": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           }
         },
         "required": []
@@ -4895,6 +6469,19 @@
             "maxLength": 300,
             "nullable": true
           },
+          "buildingDetails": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "nullable": true
+          },
           "isDefault": {
             "type": "boolean"
           }
@@ -4911,6 +6498,11 @@
           "subject": {
             "type": "string",
             "maxLength": 160
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           },
           "category": {
             "$ref": "#/components/schemas/SupportTicketCategory"
@@ -4966,7 +6558,8 @@
             "type": "string"
           },
           "notes": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "isDefault": {
             "type": "boolean"
@@ -4974,6 +6567,18 @@
           "createdAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "buildingDetails": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "nullable": true
           }
         },
         "required": [
@@ -4983,6 +6588,18 @@
           "fullAddress",
           "isDefault",
           "createdAtUtc"
+        ]
+      },
+      "UploadCareAttachmentRequest": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "file"
         ]
       },
       "UploadPrescriptionRequest": {
@@ -5011,15 +6628,6 @@
           "pharmacyProfileId",
           "file"
         ]
-      },
-      "RescheduleBookingRequest": {
-        "type": "object",
-        "properties": {
-          "availabilitySlotId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
       }
     }
   }

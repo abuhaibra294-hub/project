@@ -113,8 +113,16 @@ jobs:
               exit 1
             fi
           }
+          export BootstrapAdmin__AllowOneTimeStaging=true
+          export BootstrapAdmin__Email=ci-patient-api-admin@example.test
+          export BootstrapAdmin__Password="CiPatient!$(openssl rand -hex 20)Aa1"
+          echo "::add-mask::$BootstrapAdmin__Password"
           start_api
           python3 scripts/ci_http_smoke.py
+          DARECARE_CI_ADMIN_EMAIL="$BootstrapAdmin__Email" \
+            DARECARE_CI_ADMIN_PASSWORD="$BootstrapAdmin__Password" \
+            python3 scripts/ci_patient_api.py
+          unset BootstrapAdmin__AllowOneTimeStaging BootstrapAdmin__Email BootstrapAdmin__Password
           python3 scripts/ci_sqlserver_persistence.py seed
           cleanup
           api_pid=""

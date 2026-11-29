@@ -15,11 +15,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CTRL = ROOT / 'src/DareCare.Api/Controllers'
 OUT = ROOT / 'integration'
-CONTRACTS = sorted((ROOT / 'src/DareCare.Application/Contracts').glob('*.cs')) + [ROOT / 'src/DareCare.Api/Contracts/UploadPrescriptionRequest.cs']
+CONTRACTS = sorted((ROOT / 'src/DareCare.Application/Contracts').glob('*.cs')) + sorted((ROOT / 'src/DareCare.Api/Contracts').glob('*.cs'))
 ENUMS = sorted((ROOT / 'src/DareCare.Domain').glob('*.cs'))
 VERBS = {'HttpGet':'get','HttpPost':'post','HttpPut':'put','HttpPatch':'patch','HttpDelete':'delete'}
 HTTP_ATTR = re.compile(r'\[(HttpGet|HttpPost|HttpPut|HttpPatch|HttpDelete)(?:\("([^"]*)"\))?\]')
-METHOD_RE = re.compile(r'public\s+(?:async\s+)?(?:Task<IActionResult>|IActionResult)\s+(\w+)\s*\(', re.S)
+METHOD_RE = re.compile(r'public\s+(?:async\s+)?(?:Task<)?(?:IActionResult|ActionResult(?:<[\w<>, ?]+>)?)(?:>)?\s+(\w+)\s*\(', re.S)
 GUID_EXAMPLE = '00000000-0000-0000-0000-000000000001'
 
 
@@ -61,6 +61,7 @@ def parse_enums():
 
 def openapi_type(t,enums):
     t=t.strip().rstrip('?')
+    if t.endswith('[]'):return {'type':'array','items':openapi_type(t[:-2],enums)}
     if t in enums:return {'$ref':f'#/components/schemas/{t}'}
     if t in ('Guid',):return {'type':'string','format':'uuid'}
     if t in ('DateTime','DateTimeOffset',):return {'type':'string','format':'date-time'}
@@ -72,6 +73,7 @@ def openapi_type(t,enums):
         inn=t[t.find('<')+1:t.rfind('>')]
         return {'type':'array','items':openapi_type(inn,enums)}
     if t in ('string','char'):return {'type':'string'}
+    if t in ('BookingRecipient', 'CareAttachmentResponse'):return {'$ref':f'#/components/schemas/{t}'}
     return {'type':'object'}
 
 
@@ -82,7 +84,7 @@ def parse_dtos(enums):
         for m in re.finditer(r'public\s+sealed\s+class\s+(\w+)\s*\{',txt):
             body,_=balanced(txt,'{',m.end()-1)
             props={}; req=[]
-            for prop in re.finditer(r'((?:\s*\[[^\]]+\]\s*)*)public\s+([A-Za-z][\w<>?, ]*)\s+(\w+)\s*\{\s*get;\s*set;\s*\}',body,re.S):
+            for prop in re.finditer(r'((?:\s*\[[^\]]+\]\s*)*)public\s+([A-Za-z][\w<>?, \[\]]*)\s+(\w+)\s*\{\s*get;\s*set;\s*\}',body,re.S):
                 attr,t,name=prop.group(1),prop.group(2).strip(),prop.group(3)
                 schema=openapi_type(t,enums)
                 limit=re.search(r'StringLength\((\d+)',attr)
@@ -99,7 +101,9 @@ def parse_dtos(enums):
                 items=part.strip().split()
                 if len(items)>=2:
                     t,name=items[0],items[1]
-                    props[camel(name)]=openapi_type(t,enums)
+                    schema=openapi_type(t,enums)
+                    if t.endswith('?'):schema['nullable']=True
+                    props[camel(name)]=schema
                     if not t.endswith('?'):req.append(camel(name))
             if props:dtos[m.group(1)]={'type':'object','properties':props,'required':req}
     return dtos
@@ -168,6 +172,19 @@ REQUEST_EXAMPLES={
  'CreateBookingRequest':{'nurseProfileId':'{{nurseProfileId}}','availabilitySlotId':'{{availabilitySlotId}}','careServiceId':'{{careServiceId}}','addressId':'{{addressId}}'},
  'SavePatientAddressRequest':{'label':'Home','city':'Mansoura','fullAddress':'DEMO ADDRESS - Example St. 10','notes':'Synthetic address only','isDefault':True},
  'UpdateAccountRequest':{'fullName':'Demo Patient','phoneNumber':'+201000000001'},
+ 'RescheduleBookingRequest':{'availabilitySlotId':'{{availabilitySlotId}}'},
+ 'SaveFamilyMemberRequest':{'fullName':'Demo Family Member','relationship':'Mother','careNotes':'Synthetic example'},
+ 'NurseQuestionnaireRequest':{'serviceId':'{{careServiceId}}','city':'Mansoura','needs':['{{skillId}}']},
+ 'CreateCareRequest':{'serviceId':'{{careServiceId}}','city':'Mansoura','description':'Synthetic care request for API testing.'},
+ 'OpenConversationRequest':{'nurseProfileId':'{{nurseProfileId}}'},
+ 'SendCareMessageRequest':{'text':'Synthetic visit confirmation','attachmentIds':[]},
+ 'NotificationPreferences':{'bookingUpdates':True,'visitReminders':True,'messages':True,'careTips':False,'pushEnabled':False,'emailEnabled':False},
+ 'RegisterPushTokenRequest':{'token':'{{devicePushToken}}','platform':'android'},
+ 'RequestEmailChange':{'newEmail':'{{newEmail}}','currentPassword':'{{oldPassword}}'},
+ 'ConfirmEmailChange':{'code':'{{emailCode}}'},
+ 'PublishCarePostRequest':{'title':'Demo post','body':'Synthetic public information for API testing.'},
+ 'SaveTestimonialRequest':{'text':'Synthetic feedback approved for publication','consentToPublish':True},
+ 'ApproveTestimonialRequest':{'approved':True,'version':'{{testimonialVersion}}'},
  'UpdatePatientProfileRequest':{'city':'Mansoura','defaultAddress':'DEMO ADDRESS','emergencyContactName':'Demo Contact','emergencyContactPhone':'+201000000000'},
  'UpdateNurseProfileRequest':{'bio':'Demo nurse','city':'Mansoura','serviceArea':'Mansoura','yearsOfExperience':4,'hourlyRate':250},
  'SetNurseSkillsRequest':{'skillIds':['{{skillId}}']},
@@ -241,7 +258,7 @@ def get_openapi(entries,dtos,enums):
 
 def choose_group(e):
     if not e['protected']:return 'Public'
-    if e['file']=='AuthController.cs':return 'Authentication'
+    if e['path'].startswith('/api/v1/auth/'):return 'Authentication'
     if len(e['roles'])==1:return e['roles'][0]
     return 'Shared (authenticated)'
 
@@ -280,7 +297,10 @@ def postman_collection(entries,dtos):
                 'orderId' if path.startswith('/api/v1/orders/') else
                 'ticketId' if path.startswith('/api/v1/support/tickets/') else
                 'reviewId' if path.startswith('/api/v1/reviews/') else
-                'notificationId' if path.startswith('/api/v1/notifications/') else 'id')
+                'notificationId' if path.startswith('/api/v1/notifications/') else
+                'conversationId' if path.startswith('/api/v1/conversations/') else
+                'familyMemberId' if path.startswith('/api/v1/patients/me/family-members/') else
+                'pushDeviceId' if path.startswith('/api/v1/devices/push-token/') else 'id')
             path=path.replace('{id}', '{{'+route_var+'}}')
         path=re.sub(r'(?<!\{)\{(\w+)\}(?!\})',lambda m:variables.get(m.group(1),'{{'+m.group(1)+'}}'),path)
 
@@ -299,11 +319,13 @@ def postman_collection(entries,dtos):
         else:request['auth']={'type':'noauth'}
         if e['body']:
             if e['multipart']:
-                request['body']={'mode':'formdata','formdata':[
-                    {'key':'pharmacyProfileId','value':'{{pharmacyProfileId}}','type':'text'},
-                    {'key':'bookingId','value':'{{bookingId}}','type':'text','disabled':True},
-                    {'key':'notes','value':'Synthetic test only','type':'text'},
-                    {'key':'file','type':'file','src':''}]}
+                fields=[{'key':'file','type':'file','src':''}]
+                if e['body']=='UploadPrescriptionRequest':
+                    fields[:0]=[
+                        {'key':'pharmacyProfileId','value':'{{pharmacyProfileId}}','type':'text'},
+                        {'key':'bookingId','value':'{{bookingId}}','type':'text','disabled':True},
+                        {'key':'notes','value':'Synthetic test only','type':'text'}]
+                request['body']={'mode':'formdata','formdata':fields}
             else:
                 request['header'].append({'key':'Content-Type','value':'application/json'})
                 sample=postman_sample(e['body'],dtos)
@@ -325,7 +347,7 @@ def environment():
     for role in ['patient','nurse','pharmacy','admin']:
         for suffix in ['Email','Password','Token','RefreshToken']:
             vars[role+suffix]=''
-    for k in ['id','nurseProfileId','availabilitySlotId','careServiceId','bookingId','pharmacyProfileId','prescriptionId','addressId','ticketId','orderId','reviewId','notificationId','skillId','userId','emailCode','oldPassword','newPassword','refreshToken']:
+    for k in ['id','nurseProfileId','availabilitySlotId','careServiceId','bookingId','pharmacyProfileId','prescriptionId','addressId','ticketId','orderId','reviewId','notificationId','skillId','userId','conversationId','attachmentId','familyMemberId','pushDeviceId','testimonialVersion','devicePushToken','newEmail','emailCode','oldPassword','newPassword','refreshToken']:
         vars[k]=''
     def field_type(name):
         # Mark credential fields as masked in Postman, but keep their exported values EMPTY.

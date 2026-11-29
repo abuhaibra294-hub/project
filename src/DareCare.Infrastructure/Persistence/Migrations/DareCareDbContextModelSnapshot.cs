@@ -94,11 +94,18 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AvailabilitySlotId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CareNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<Guid>("CareServiceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("FamilyMemberId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("NurseProfileId")
                         .HasColumnType("uniqueidentifier");
@@ -109,6 +116,14 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("PriceAtBooking")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RecipientFullName")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("RecipientRelationship")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -139,11 +154,156 @@ namespace DareCare.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CareServiceId");
 
+                    b.HasIndex("FamilyMemberId");
+
                     b.HasIndex("NurseProfileId");
 
                     b.HasIndex("PatientUserId", "CreatedAtUtc");
 
                     b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CareConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("NurseProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PatientUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("NurseProfileId");
+
+                    b.HasIndex("PatientUserId", "NurseProfileId")
+                        .IsUnique()
+                        .HasFilter("[BookingId] IS NULL");
+
+                    b.HasIndex("PatientUserId", "NurseProfileId", "BookingId")
+                        .IsUnique()
+                        .HasFilter("[BookingId] IS NOT NULL");
+
+                    b.ToTable("CareConversations");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CareMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SenderUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderUserId");
+
+                    b.HasIndex("ConversationId", "CreatedAtUtc");
+
+                    b.ToTable("CareMessages");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CareMessageAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<Guid?>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UploaderUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversationId");
+
+                    b.HasIndex("MessageId", "ConversationId");
+
+                    b.HasIndex("UploaderUserId", "MessageId", "CreatedAtUtc");
+
+                    b.ToTable("CareMessageAttachments");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CarePost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuthorDisplayName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("PublishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublishedAtUtc");
+
+                    b.ToTable("CarePosts");
                 });
 
             modelBuilder.Entity("DareCare.Domain.Entities.CareService", b =>
@@ -275,6 +435,16 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                     b.Property<int>("Rating")
                         .HasColumnType("int");
 
+                    b.Property<bool>("TestimonialApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("TestimonialText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("TestimonialVersion")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BookingId")
@@ -311,6 +481,10 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BuildingDetails")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("City")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -332,6 +506,12 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -351,6 +531,101 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .HasFilter("[IsDefault] = 1");
 
                     b.ToTable("PatientAddresses");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.PatientCareRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("PatientUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PreferredStartsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientUserId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("PatientCareRequests");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.PatientFamilyMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CareNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<Guid>("PatientUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Relationship")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientUserId");
+
+                    b.ToTable("PatientFamilyMembers");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.PatientNotificationPreference", b =>
+                {
+                    b.Property<Guid>("PatientUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("BookingUpdates")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CareTips")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("EmailEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Messages")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PushEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("VisitReminders")
+                        .HasColumnType("bit");
+
+                    b.HasKey("PatientUserId");
+
+                    b.ToTable("PatientNotificationPreferences");
                 });
 
             modelBuilder.Entity("DareCare.Domain.Entities.PatientProfile", b =>
@@ -387,6 +662,40 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Patients");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.PatientPushDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PatientUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientUserId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("PatientPushDevices");
                 });
 
             modelBuilder.Entity("DareCare.Domain.Entities.PharmacyOrder", b =>
@@ -597,6 +906,9 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BookingId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("Category")
                         .HasColumnType("int");
 
@@ -623,6 +935,8 @@ namespace DareCare.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BookingId");
+
                     b.HasIndex("OwnerUserId", "CreatedAtUtc");
 
                     b.HasIndex("Status", "CreatedAtUtc");
@@ -639,10 +953,19 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("EmailDeliveredAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(800)
                         .HasColumnType("nvarchar(800)");
+
+                    b.Property<DateTime?>("NextDeliveryAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PushDeliveredAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("ReadAtUtc")
                         .HasColumnType("datetime2");
@@ -657,6 +980,9 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
 
+                    b.Property<Guid?>("ReminderSlotId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -665,6 +991,10 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("RecipientUserId", "CreatedAtUtc");
+
+                    b.HasIndex("RecipientUserId", "ReferenceId", "ReminderSlotId")
+                        .IsUnique()
+                        .HasFilter("[ReminderSlotId] IS NOT NULL");
 
                     b.ToTable("Notifications");
                 });
@@ -968,6 +1298,11 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("DareCare.Domain.Entities.PatientFamilyMember", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyMemberId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DareCare.Domain.Entities.NurseProfile", "Nurse")
                         .WithMany()
                         .HasForeignKey("NurseProfileId")
@@ -985,6 +1320,64 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                     b.Navigation("Service");
 
                     b.Navigation("Slot");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CareConversation", b =>
+                {
+                    b.HasOne("DareCare.Domain.Entities.Booking", null)
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DareCare.Domain.Entities.NurseProfile", "Nurse")
+                        .WithMany()
+                        .HasForeignKey("NurseProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("PatientUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Nurse");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CareMessage", b =>
+                {
+                    b.HasOne("DareCare.Domain.Entities.CareConversation", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CareMessageAttachment", b =>
+                {
+                    b.HasOne("DareCare.Domain.Entities.CareConversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UploaderUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DareCare.Domain.Entities.CareMessage", null)
+                        .WithMany("Attachments")
+                        .HasForeignKey("MessageId", "ConversationId")
+                        .HasPrincipalKey("Id", "ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("DareCare.Domain.Entities.CareService", b =>
@@ -1075,11 +1468,52 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DareCare.Domain.Entities.PatientCareRequest", b =>
+                {
+                    b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("PatientUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DareCare.Domain.Entities.CareService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.PatientFamilyMember", b =>
+                {
+                    b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("PatientUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.PatientNotificationPreference", b =>
+                {
+                    b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
+                        .WithOne()
+                        .HasForeignKey("DareCare.Domain.Entities.PatientNotificationPreference", "PatientUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DareCare.Domain.Entities.PatientProfile", b =>
                 {
                     b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
                         .WithOne()
                         .HasForeignKey("DareCare.Domain.Entities.PatientProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.PatientPushDevice", b =>
+                {
+                    b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("PatientUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1155,6 +1589,11 @@ namespace DareCare.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("DareCare.Domain.Entities.SupportTicket", b =>
                 {
+                    b.HasOne("DareCare.Domain.Entities.Booking", null)
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("DareCare.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
@@ -1231,6 +1670,16 @@ namespace DareCare.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CareConversation", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("DareCare.Domain.Entities.CareMessage", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("DareCare.Domain.Entities.NurseProfile", b =>

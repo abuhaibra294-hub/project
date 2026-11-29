@@ -10,6 +10,9 @@ public sealed class CreateBookingRequest
     public Guid CareServiceId { get; set; }
     // Choose either a saved address or a free-text address, never both.
     public Guid? AddressId { get; set; }
+    public Guid? FamilyMemberId { get; set; }
+    [StringLength(1000)]
+    public string? CareNotes { get; set; }
     [StringLength(400)]
     public string? ServiceAddress { get; set; }
 }
@@ -29,7 +32,9 @@ public sealed record BookingResponse(
     DateTime EndsAtUtc,
     string ServiceAddress,
     decimal PriceAtBooking,
-    BookingStatus Status);
+    BookingStatus Status,
+    BookingRecipient? Recipient = null,
+    string? CareNotes = null);
 
 public sealed class SetApprovalRequest
 {

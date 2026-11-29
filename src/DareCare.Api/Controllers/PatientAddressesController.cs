@@ -22,7 +22,7 @@ public sealed class PatientAddressesController(DareCareDbContext db) : Controlle
             .Where(a => a.PatientUserId == userId)
             .OrderByDescending(a => a.IsDefault).ThenBy(a => a.CreatedAtUtc)
             .Select(a => new PatientAddressResponse(a.Id, a.Label, a.City, a.FullAddress,
-                a.Notes, a.IsDefault, a.CreatedAtUtc))
+                a.Notes, a.IsDefault, a.CreatedAtUtc, a.BuildingDetails, a.Latitude, a.Longitude))
             .ToListAsync(ct);
         return Ok(rows);
     }
@@ -34,7 +34,7 @@ public sealed class PatientAddressesController(DareCareDbContext db) : Controlle
         var item = await db.PatientAddresses.AsNoTracking()
             .Where(a => a.Id == addressId && a.PatientUserId == userId)
             .Select(a => new PatientAddressResponse(a.Id, a.Label, a.City, a.FullAddress,
-                a.Notes, a.IsDefault, a.CreatedAtUtc))
+                a.Notes, a.IsDefault, a.CreatedAtUtc, a.BuildingDetails, a.Latitude, a.Longitude))
             .FirstOrDefaultAsync(ct);
         return item is null ? NotFound() : Ok(item);
     }
@@ -42,7 +42,7 @@ public sealed class PatientAddressesController(DareCareDbContext db) : Controlle
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SavePatientAddressRequest input, CancellationToken ct)
     {
-        if (!IsValid(input)) return BadRequest(new { message = "Label, city and full address cannot be blank." });
+        if (!IsValid(input)) return BadRequest(new { message = "Provide a valid label, city and address. Coordinates must be a valid latitude/longitude pair." });
         var userId = User.CurrentUserId();
         var count = await db.PatientAddresses.CountAsync(a => a.PatientUserId == userId, ct);
         if (count >= 10) return Conflict(new { message = "Maximum 10 saved addresses per patient." });
@@ -50,7 +50,8 @@ public sealed class PatientAddressesController(DareCareDbContext db) : Controlle
         var item = new PatientAddress
         {
             PatientUserId = userId, Label = input.Label.Trim(), City = input.City.Trim(),
-            FullAddress = input.FullAddress.Trim(), Notes = Normalize(input.Notes), IsDefault = makeDefault
+            FullAddress = input.FullAddress.Trim(), Notes = Normalize(input.Notes), IsDefault = makeDefault,
+            BuildingDetails = Normalize(input.BuildingDetails), Latitude = input.Latitude, Longitude = input.Longitude
         };
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (makeDefault)
@@ -67,7 +68,7 @@ public sealed class PatientAddressesController(DareCareDbContext db) : Controlle
     public async Task<IActionResult> Update(Guid addressId,
         [FromBody] SavePatientAddressRequest input, CancellationToken ct)
     {
-        if (!IsValid(input)) return BadRequest(new { message = "Label, city and full address cannot be blank." });
+        if (!IsValid(input)) return BadRequest(new { message = "Provide a valid label, city and address. Coordinates must be a valid latitude/longitude pair." });
         var userId = User.CurrentUserId();
         var item = await db.PatientAddresses.SingleOrDefaultAsync(a => a.Id == addressId && a.PatientUserId == userId, ct);
         if (item is null) return NotFound();
@@ -75,6 +76,9 @@ public sealed class PatientAddressesController(DareCareDbContext db) : Controlle
         item.City = input.City.Trim();
         item.FullAddress = input.FullAddress.Trim();
         item.Notes = Normalize(input.Notes);
+        item.BuildingDetails = Normalize(input.BuildingDetails);
+        item.Latitude = input.Latitude;
+        item.Longitude = input.Longitude;
         item.UpdatedAtUtc = DateTime.UtcNow;
         db.AuditEvents.Add(Audit(userId, "address.updated", item.Id));
         if (input.IsDefault && !item.IsDefault)
@@ -144,11 +148,13 @@ public sealed class PatientAddressesController(DareCareDbContext db) : Controlle
     private static bool IsValid(SavePatientAddressRequest input) =>
         !string.IsNullOrWhiteSpace(input.Label) && input.Label.Trim().Length >= 2 &&
         !string.IsNullOrWhiteSpace(input.City) && input.City.Trim().Length >= 2 &&
-        !string.IsNullOrWhiteSpace(input.FullAddress) && input.FullAddress.Trim().Length >= 8;
+        !string.IsNullOrWhiteSpace(input.FullAddress) && input.FullAddress.Trim().Length >= 8 &&
+        ((input.Latitude is null && input.Longitude is null) ||
+         (input.Latitude is >= -90 and <= 90 && input.Longitude is >= -180 and <= 180));
 
     private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     private static PatientAddressResponse ToResponse(PatientAddress a) =>
-        new(a.Id, a.Label, a.City, a.FullAddress, a.Notes, a.IsDefault, a.CreatedAtUtc);
+        new(a.Id, a.Label, a.City, a.FullAddress, a.Notes, a.IsDefault, a.CreatedAtUtc, a.BuildingDetails, a.Latitude, a.Longitude);
     private static AuditEvent Audit(Guid userId, string action, Guid addressId) =>
         new() { ActorUserId = userId, Action = action, EntityType = "PatientAddress", EntityId = addressId.ToString() };
 }

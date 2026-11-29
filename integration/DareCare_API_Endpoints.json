@@ -1,7 +1,7 @@
 {
   "version": "v1",
   "source": "ASP.NET C# controller route attributes",
-  "count": 101,
+  "count": 126,
   "endpoints": [
     {
       "method": "GET",
@@ -111,6 +111,20 @@
     {
       "method": "POST",
       "path": "/api/v1/auth/change-password",
+      "roles": [
+        "Authenticated"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/email-change/confirm",
+      "roles": [
+        "Authenticated"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/email-change/request",
       "roles": [
         "Authenticated"
       ]
@@ -304,6 +318,68 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/api/v1/care-requests",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations",
+      "roles": [
+        "Nurse",
+        "Patient"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations/{id}/attachments",
+      "roles": [
+        "Nurse",
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/{id}/attachments/{attachmentId}",
+      "roles": [
+        "Nurse",
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/conversations/{id}/messages",
+      "roles": [
+        "Nurse",
+        "Patient"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/conversations/{id}/messages",
+      "roles": [
+        "Nurse",
+        "Patient"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/conversations/{id}/read",
+      "roles": [
+        "Nurse",
+        "Patient"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/api/v1/dashboard/me",
       "roles": [
@@ -315,6 +391,20 @@
       "path": "/api/v1/dev/mailbox",
       "roles": [
         "Admin"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/devices/push-token",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/devices/push-token/{id}",
+      "roles": [
+        "Patient"
       ]
     },
     {
@@ -348,6 +438,13 @@
     {
       "method": "GET",
       "path": "/api/v1/matching/nurses",
+      "roles": [
+        "Public"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/matching/nurses/questionnaire",
       "roles": [
         "Public"
       ]
@@ -446,6 +543,13 @@
     {
       "method": "GET",
       "path": "/api/v1/nurses/{nurseId}/slots",
+      "roles": [
+        "Public"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/nurses/{nurseId}/testimonials",
       "roles": [
         "Public"
       ]
@@ -571,6 +675,48 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/patients/me/family-members",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/patients/me/family-members",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/patients/me/family-members/{id}",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/patients/me/family-members/{id}",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/patients/me/notification-preferences",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/patients/me/notification-preferences",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/pharmacies/available",
       "roles": [
         "Pharmacy"
@@ -588,6 +734,20 @@
       "path": "/api/v1/pharmacies/me",
       "roles": [
         "Pharmacy"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/posts",
+      "roles": [
+        "Public"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/posts",
+      "roles": [
+        "Admin"
       ]
     },
     {
@@ -626,6 +786,13 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/api/v1/reviews/admin/testimonials",
+      "roles": [
+        "Admin"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/api/v1/reviews/bookings/{bookingId}",
       "roles": [
@@ -651,6 +818,20 @@
       "path": "/api/v1/reviews/{id}",
       "roles": [
         "Patient"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/reviews/{id}/testimonial",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/reviews/{id}/testimonial/approval",
+      "roles": [
+        "Admin"
       ]
     },
     {

@@ -11,6 +11,10 @@ public sealed class Booking
     public Guid CareServiceId { get; set; }
     public CareService Service { get; set; } = null!;
     public string ServiceAddress { get; set; } = string.Empty;
+    public Guid? FamilyMemberId { get; set; }
+    public string? RecipientFullName { get; set; }
+    public string? RecipientRelationship { get; set; }
+    public string? CareNotes { get; set; }
     public decimal PriceAtBooking { get; set; }
     public BookingStatus Status { get; private set; } = BookingStatus.Pending;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;

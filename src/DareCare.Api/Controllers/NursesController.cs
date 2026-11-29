@@ -86,6 +86,7 @@ public sealed class NursesController(DareCareDbContext db) : ControllerBase
             AverageRating = db.NurseReviews.Where(r => r.NurseProfileId == n.Id)
                 .Select(r => (double?)r.Rating).Average(),
             ReviewCount = db.NurseReviews.Count(r => r.NurseProfileId == n.Id),
+            AvatarUrl = (string?)null,
             NearestFreeSlot = slots.Where(s => s.NurseProfileId == n.Id)
                 .OrderBy(s => s.StartsAtUtc).Select(s => (DateTime?)s.StartsAtUtc).FirstOrDefault()
         });
@@ -118,10 +119,34 @@ public sealed class NursesController(DareCareDbContext db) : ControllerBase
             .GroupBy(r => r.NurseProfileId)
             .Select(g => new { Count = g.Count(), Average = g.Average(r => (double)r.Rating) })
             .SingleOrDefaultAsync(ct);
+        var now = DateTime.UtcNow;
+        var nearestFreeSlot = await db.AvailabilitySlots.AsNoTracking()
+            .Where(s => s.NurseProfileId == nurseId && s.StartsAtUtc > now &&
+                !db.Bookings.Any(b => b.AvailabilitySlotId == s.Id &&
+                    b.Status != BookingStatus.Cancelled && b.Status != BookingStatus.Rejected))
+            .OrderBy(s => s.StartsAtUtc).Select(s => (DateTime?)s.StartsAtUtc).FirstOrDefaultAsync(ct);
         return Ok(new { profile.Id, profile.Bio, profile.City, profile.ServiceArea,
             profile.YearsOfExperience, profile.HourlyRate, profile.FullName, profile.Skills,
+            nearestFreeSlot, avatarUrl = (string?)null, qualifications = Array.Empty<string>(),
             reviewCount = ratings?.Count ?? 0,
             averageRating = ratings is null ? (double?)null : Math.Round(ratings.Average, 1) });
+    }
+
+    [HttpGet("{nurseId:guid}/testimonials")]
+    public async Task<IActionResult> Testimonials(Guid nurseId, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20, CancellationToken ct = default)
+    {
+        if (page is < 1 or > 100000 || pageSize is < 1 or > 50) return BadRequest();
+        if (!await db.Nurses.AnyAsync(n => n.Id == nurseId && n.IsApproved &&
+            db.Users.Any(u => u.Id == n.UserId && u.IsActive && !u.IsPendingInvitation), ct))
+            return NotFound();
+        var reviews = db.NurseReviews.AsNoTracking().Where(r => r.NurseProfileId == nurseId &&
+            r.TestimonialApproved && r.TestimonialText != null);
+        return Ok(new { page, pageSize, total = await reviews.CountAsync(ct),
+            items = await reviews.OrderByDescending(r => r.CreatedAtUtc).ThenBy(r => r.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .Select(r => new { r.Id, r.Rating, text = r.TestimonialText, r.CreatedAtUtc, displayName = "Verified patient" })
+                .ToListAsync(ct) });
     }
 
     [HttpGet("me/slots")]

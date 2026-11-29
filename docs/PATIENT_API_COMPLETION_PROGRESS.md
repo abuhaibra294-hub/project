@@ -1,12 +1,35 @@
-# Patient API completion: first implementation batch
+# DareCare Patient API handoff
 
-Base: af15ed76197c5d2c1b21ae773faf3e4115e8b92c. No deployment or test pass is implied by this commit.
+This branch extends the existing `darecare-demo-free` API. The scope is the Patient reference covering 63 Figma screens and UI states. The Flutter and Web clients can use the same API contract. Read-only screens, overlays and local confirmation states reuse the server responses listed in the reference.
 
-## Implemented in this branch
-- POST /api/v1/bookings/{id}/reschedule: authenticated booking owner, future Pending/Accepted booking, same approved caregiver, eligible free slot. Reconfirmation is required: status becomes Pending. Booking ID and price remain unchanged. Writes, audit history and notification are transactional.
-- GET /api/v1/nurses/search: query, minRating, availableFrom, availableTo, sort (recommended or top-rated), alongside existing filters. Returns averageRating, reviewCount, nearestFreeSlot (UTC timestamp or null).
-- Added domain rescheduling tests and updated source-derived integration artifacts.
+Import the [Postman collection](../integration/DareCare_Postman_Collection.json) and [local environment](../integration/DareCare_Local.postman_environment.json). The [route inventory](../integration/DareCare_API_Endpoints.json) lists 126 controller operations for all roles. The [source OpenAPI snapshot](../integration/DareCare_OpenAPI_SourceSnapshot.json) documents request types. A running API serves its framework-generated contract at `/openapi/v1.json`.
 
-## Still required
-Family profiles and recipient/care note snapshots; conversations and private attachments; notification preferences, verified delivery; questionnaire; public consented testimonials, care requests and posts; verified email changes and structured map/address fields. Payment screens are informational until a real provider is selected.
-No real clinical data should be used for testing. CI and live HTTP verification remain required.
+## Patient flows
+
+All paths below are relative to `/api/v1`. Protected endpoints use `Authorization: Bearer <accessToken>`.
+
+| Flow | Endpoints | Integration behavior |
+| --- | --- | --- |
+| Discovery | `GET /nurses/search`, `GET /nurses/{nurseId}`, `GET /nurses/{nurseId}/slots`, `GET /services`, `GET /skills` | Use approved caregiver data and free slot IDs. Search accepts `query`, `city`, `skillId`, `minYears`, `maxHourlyRate`, `minRating`, `availableFrom`, `availableTo` and `sort`. Sort and filters apply before pagination. |
+| Matching | `GET /matching/nurses`, `POST /matching/nurses/questionnaire` | Send `serviceId` or an exact active `careType`, with optional `city`, `startsAt`, `needs` and `recipientRelationship`. Needs can use skill IDs or names. The response lists available caregivers with scores and reasons. |
+| No results and feed | `POST /care-requests`, `GET /posts` | Create a `Pending` care request with city and description. Published posts are paginated. Admins can publish a post and explicitly notify patients who opted into tips. |
+| Family | `GET/POST /patients/me/family-members`, `GET/PUT /patients/me/family-members/{id}` | Patient-owned records with `fullName`, `relationship` and optional `careNotes`. The booking keeps the recipient name and relationship captured when created. |
+| Addresses | `GET/POST /patients/me/addresses`, `GET/PUT/DELETE /patients/me/addresses/{addressId}`, `PUT /patients/me/addresses/{addressId}/default` | Coordinates must be supplied as a valid latitude/longitude pair. Details and coordinates are optional. Booking address text is captured at confirmation. Map selection and geocoding belong to the client. |
+| Booking | `POST /bookings`, `GET /bookings/{id}`, `GET /bookings/mine`, `GET /bookings/mine/search`, `GET /bookings/{id}/timeline` | Send `nurseProfileId`, `availabilitySlotId`, `careServiceId` and either `addressId` or `serviceAddress`. Optional `familyMemberId` selects a saved recipient. Optional `careNotes` are private to authorized booking viewers. A new booking returns `201` and `Pending`. |
+| Reschedule | `POST /bookings/{id}/reschedule` | Send the new `availabilitySlotId`. A successful move returns `200`, preserves the booking ID and price, and resets the status to `Pending` for caregiver reconfirmation. A claimed slot returns `409`. |
+| Cancellation and rating | `POST /bookings/{id}/cancel`, `POST /reviews/bookings/{bookingId}`, `GET /reviews/mine`, `GET /reviews/nurses/{nurseProfileId}/summary` | Only the patient can cancel their booking or review their completed visit. Private review comments stay private. Duplicate reviews return `409`. |
+| Public testimonial | `GET /nurses/{nurseId}/testimonials`, `PUT /reviews/{id}/testimonial` | The patient explicitly consents with `{text,consentToPublish:true}` and can withdraw consent. Admins obtain the moderation version from `GET /reviews/admin/testimonials` and approve it with `PATCH /reviews/{id}/testimonial/approval`. Only approved text appears publicly. |
+| Chat | `GET/POST /conversations`, `GET/POST /conversations/{id}/messages`, `PATCH /conversations/{id}/read` | A patient opens chat with `{nurseProfileId,bookingId?}`; an existing chat returns `200`, a new chat returns `201`. Patient and caregiver can poll messages, ordered newest first, and send `{text?,attachmentIds?}`. Mark read separately. |
+| Attachments | `POST /conversations/{id}/attachments`, `GET /conversations/{id}/attachments/{attachmentId}` | Upload multipart field `file`, then send the returned ID with the message. Supports PDF, PNG and JPEG up to 5 MiB. Pending files are visible only to the uploader for 24 hours. Sent files are private to participants. Upload fails with `503` when scanning is unavailable. |
+| Notifications | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{id}/read`, `PATCH /notifications/read-all` | Route by reference type and ID. Read operations preserve history. Confirmed bookings can produce an in-app reminder within 24 hours of the visit. |
+| Preferences and devices | `GET/PUT /patients/me/notification-preferences`, `POST /devices/push-token`, `DELETE /devices/push-token/{id}` | Send all six booleans on update. Register a platform and token after opt-in. Revoke the device on sign-out before clearing its credentials. |
+| Profile and email | `GET/PUT /auth/me`, `POST /auth/email-change/request`, `POST /auth/email-change/confirm` | Request with `{newEmail,currentPassword}`. Confirm with the six-digit code sent to the new address. On success replace both access and refresh tokens with the returned `session`. |
+| Account security | `POST /auth/authenticator/setup`, `POST /auth/authenticator/enable`, `POST /auth/authenticator/disable`, `POST /auth/change-password`, `POST /auth/logout` | Reuse the existing auth flows. Password changes revoke prior sessions. See Postman and runtime OpenAPI for payloads. |
+| Support and payments | `POST /support/tickets`, `GET /support/tickets/mine`, `GET /support/tickets/{id}`, `POST /support/tickets/{id}/messages` | Booking tickets can include an owned `bookingId`. Payment and payment-help screens display information and can open support. |
+
+## Runtime verification and deployment
+
+- The Release build and 55 existing .NET tests passed. The local HTTP suite exercised real JWT role/ownership checks, a slot race, chat and attachment authorization, preferences, testimonials, and support. It also verified the reminder job and email change using the development mailbox.
+- The local attachment test used a loopback scanner protocol fixture for clean/rejected files. Staging-style tests exercised the unavailable-scanner response. Configure an actual ClamAV service on a private network using `Storage__CareAttachmentScannerHost` and optional `Storage__CareAttachmentScannerPort` (default 3310).
+- Local SQLite upgrades preserve the previous schema's rows and backfill historical self-booking recipient names. SQL Server uses the checked-in `CompletePatientApi` migration and requires applying it before API startup. The SQL Server workflow builds and verifies the migration against an isolated database.
+- Real email delivery requires the existing SMTP settings. Push delivery requires `Notifications__FirebaseProjectId` and Google Application Default Credentials with Firebase messaging permissions. Keep provider credentials out of the source tree. The public demo is deployed separately from this branch.
