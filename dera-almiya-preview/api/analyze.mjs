@@ -67,8 +67,7 @@ function extractOutput(response){
     safety_advice:String(data.safety_advice||'').slice(0,380)
   };
 }
-export default {
-  async fetch(request){
+export async function handleRequest(request) {
     if(request.method==='GET') return json({enabled:process.env.AI_ANALYSIS_ENABLED==='true' && Boolean(process.env.OPENAI_API_KEY)});
     if(request.method!=='POST') return json({error:'method_not_allowed'},405,{Allow:'GET, POST'});
     // Only accept browsers from this site's origin. Add distributed rate limits and bot control for wider release.
@@ -110,5 +109,43 @@ export default {
       if(user.location==='قرب الكهرباء') output.safety_advice='لو فيه مياه قرب تمديدات أو أجهزة كهربائية، ابتعد عنها ولا تلمسها، واستعن بمختص كهرباء وفني عند الضرورة.';
       return json(output);
     }catch(_){return json({error:'analysis_unavailable'},503);}
+}
+
+/** Standard Vercel Node.js Function entrypoint; accepts a parsed JSON body. */
+export default async function handler(req, res) {
+  try {
+    const headers = new Headers();
+    for (const [key, value] of Object.entries(req.headers || {})) {
+      if (value != null) headers.set(key, Array.isArray(value) ? value.join(', ') : String(value));
+    }
+    const host = headers.get('host') || 'localhost';
+    const path = String(req.url || '/api/analyze');
+    const url = new URL(path, `https://${host}`);
+    let textBody;
+    if (req.method !== 'GET') {
+      if (typeof req.body === 'string') textBody = req.body;
+      else if (req.body != null) textBody = JSON.stringify(req.body);
+      else {
+        const chunks = [];let received=0;
+        for await (const chunk of req) {
+          const bytes=typeof chunk==='string'?Buffer.from(chunk):chunk;
+          received+=bytes.length;
+          if(received>3_000_000) {
+            res.status(413).json({error:'image_too_large'});
+            return;
+          }
+          chunks.push(bytes);
+        }
+        textBody = Buffer.concat(chunks).toString('utf8');
+      }
+      if(Buffer.byteLength(textBody)>3_000_000){res.status(413).json({error:'image_too_large'});return;}
+    }
+    const request = new Request(url, {method:req.method||'GET',headers, ...(textBody!=null?{body:textBody}:{})});
+    const result = await handleRequest(request);
+    res.status(result.status);
+    for (const [name,value] of result.headers) res.setHeader(name,value);
+    res.send(await result.text());
+  } catch (_) {
+    res.status(400).json({error:'invalid_request'});
   }
-};
+}
