@@ -129,7 +129,7 @@
         <label class="ai-consent"><input id="ai-consent" type="checkbox" required><span>أوافق على معالجة الصورة والإجابات لتقديم اقتراح أولي. عند تفعيل الذكاء الاصطناعي، تُرسل الصورة إلى مزود تحليل خارجي فقط بعد ضغطي زر الفحص. في النسخة الإرشادية لا تُرسل الصورة ولا يتم تحليلها آليًا. لن أعتمد على النتيجة بدل المعاينة الفنية.</span></label>
         <button class="ai-submit" id="ai-submit" type="submit"><svg class="" aria-hidden="true"><use href="#sparkles-ai"></use></svg> اعرف الخدمة المناسبة مبدئيًا</button>
         <p class="ai-note" role="status" aria-live="polite" id="ai-status"></p>
-        <p class="ai-note">نسخة اختبار: التحليل الحقيقي للصورة يتطلب تفعيل الخادم الآمن. عند عدم توفره، تحصل على تقييم إرشادي يعتمد على إجاباتك فقط. لا يتم الاحتفاظ بالصور في قاعدة بيانات لهذا الموقع.</p>
+        <p class="ai-note">نسخة اختبار: تحليل الصورة الفعلي يتطلب تفعيل خادم آمن. عندما لا يتاح، تحصل على نتيجة إرشادية من إجاباتك فقط. لا يتم الاحتفاظ بالصور في قاعدة بيانات لهذا الموقع.</p>
        </form>
       </div>
       <section class="ai-result" id="ai-result" hidden tabindex="-1" aria-live="polite">
@@ -288,7 +288,7 @@
     const isAI = data.mode === 'ai';
     $('ai-result-mode').textContent = isAI ? 'تحليل صورة وإجابات بالذكاء الاصطناعي' : 'إرشاد تجريبي اعتمادًا على الإجابات فقط';
     $('ai-result-mode').classList.toggle('is-demo', !isAI);
-    $('ai-result-lead').textContent = isAI ? 'تحليل مبدئي للمعلومات الظاهرة، وليس تشخيصًا فنيًا نهائيًا.' : 'هذه النتيجة لا تعتمد على الصورة؛ تحليل الصورة الحقيقي غير مفعّل على الاستضافة الحالية.';
+    $('ai-result-lead').textContent = isAI ? 'تحليل مبدئي للمعلومات الظاهرة، وليس تشخيصًا فنيًا نهائيًا.' : 'هذه النتيجة لا تعتمد على الصورة؛ تحليل الصورة غير متاح لهذه المحاولة.';
     $('ai-service').textContent = data.service;
     $('ai-service-link').href = serviceHref(data.service);
     $('ai-explanation').textContent = data.explanation;
