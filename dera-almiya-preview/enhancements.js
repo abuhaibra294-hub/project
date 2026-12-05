@@ -5,16 +5,16 @@ var root=document, qs=function(s,ctx){return (ctx||root).querySelector(s)}, all=
 var P="https://images.pexels.com/photos/";
 var data={
  epoxy:{title:"عزل خزانات المياه بالإيبوكسي",short:"عزل خزانات بالإيبوكسي",url:"epoxy.html",
- img:P+"38781390/pexels-photo-38781390/free-photo-of-worker-applying-waterproofing-coating-on-roof.jpeg?auto=compress&dpr=1&h=750&w=1260",
- photos:[["38781390/pexels-photo-38781390/free-photo-of-worker-applying-waterproofing-coating-on-roof.jpeg","أعمال تجهيز الأسطح وطلاء العزل"],["13041174/pexels-photo-13041174.jpeg","خزان مياه خرساني — صورة عامة"],["38781390/pexels-photo-38781390.jpeg","تفاصيل تطبيق طبقة عزل"]],
+ img:P+"38781390/pexels-photo-38781390.jpeg?auto=compress&dpr=1&h=750&w=1260",
+ photos:[["38781390/pexels-photo-38781390.jpeg","أعمال تجهيز الأسطح وطلاء العزل"],["38781380/pexels-photo-38781380.jpeg","خزان مياه خرساني — صورة عامة"],["38781399/pexels-photo-38781399.jpeg","فرد طبقة حماية وعزل على الأسطح"]],
  issues:[["تشققات في جدار أو أرضية الخزان","تحتاج معاينة الشقوق وتجهيزها قبل تحديد نظام العزل."],["تسرب أو نقص مستمر بمياه الخزان","يبدأ بفحص موضع التسرب لتحديد المعالجة قبل العزل."],["تلف أو تقشر العزل القديم","يتأثر السعر بإزالة الطبقة القديمة وتجهيز السطح."],["خزان جديد يحتاج حماية داخلية","تُحدد المواد حسب نوع الخزان ومياه الاستخدام."]]},
  leak:{title:"كشف تسربات المياه",short:"كشف تسربات المياه",url:"leak-detection.html",
- img:P+"32588548/pexels-photo-32588548/free-photo-of-plumber-repairing-pipe-with-wrench-indoors.jpeg?auto=compress&dpr=1&h=750&w=1260",
- photos:[["32588548/pexels-photo-32588548/free-photo-of-plumber-repairing-pipe-with-wrench-indoors.jpeg","أعمال فحص وصيانة توصيلات المياه"],["12880833/pexels-photo-12880833.jpeg","فحص الشبكة والتوصيلات"],["32588548/pexels-photo-32588548.jpeg","تفاصيل مواسير المياه"]],
+ img:P+"32588548/pexels-photo-32588548.jpeg?auto=compress&dpr=1&h=750&w=1260",
+ photos:[["32588548/pexels-photo-32588548.jpeg","أعمال فحص وصيانة توصيلات المياه"],["12880833/pexels-photo-12880833.jpeg","فحص الشبكة والتوصيلات"],["32588548/pexels-photo-32588548.jpeg","تفاصيل مواسير المياه"]],
  issues:[["رطوبة أو بقع على الحائط","قد يكون السبب تسربًا أو تكثفًا؛ يلزم تحديد المصدر."],["ارتفاع مفاجئ في فاتورة المياه","يلزم التحقق من الاستهلاك والتمديدات والعداد."],["تسرب من الحمام أو المطبخ","تختلف المعاينة حسب مكان الشبكة وإمكانية الوصول."],["انخفاض منسوب مياه الخزان","يلزم فحص الخزان والتوصيلات قبل إصلاحه."]]},
  clean:{title:"تنظيف خزانات المياه",short:"تنظيف خزانات المياه",url:"tank-cleaning.html",
- img:P+"32520873/pexels-photo-32520873/free-photo-of-worker-in-yellow-protective-gear-using-pressure-washer.jpeg?auto=compress&dpr=1&h=750&w=1260",
- photos:[["32520873/pexels-photo-32520873/free-photo-of-worker-in-yellow-protective-gear-using-pressure-washer.jpeg","معدات تنظيف أسطح صناعية بالضغط"],["12919779/pexels-photo-12919779.jpeg","تنظيف الأسطح وإزالة الأوساخ"],["32520873/pexels-photo-32520873.jpeg","تجهيز معدات التنظيف"]],
+ img:P+"32520873/pexels-photo-32520873.jpeg?auto=compress&dpr=1&h=750&w=1260",
+ photos:[["32520873/pexels-photo-32520873.jpeg","معدات تنظيف أسطح صناعية بالضغط"],["5652626/pexels-photo-5652626.jpeg","تنظيف الأسطح وإزالة الأوساخ"],["34194579/pexels-photo-34194579.jpeg","معدات تنظيف صناعي بالضغط"]],
  issues:[["رواسب وأتربة في قاع الخزان","التكلفة تتأثر بكمية الرواسب وسعة الخزان."],["تغير لون المياه أو رائحتها","قد يحتاج تقييم سبب التغير بجانب التنظيف."],["تنظيف دوري لخزان أرضي","يختلف بحسب السعة وسهولة الدخول والتصريف."],["تنظيف خزان علوي أو بلاستيكي","يتحدد العمل بحسب النوع والحالة وإمكانية الوصول."]]}
 };
 var info="صور توضيحية مرخّصة من Pexels لأعمال مشابهة، وليست صورًا من تنفيذ فريق درع المياه. بعض الصور تشرح أدوات أو أسطحًا مشابهة وليست داخل خزانات.";
@@ -30,7 +30,7 @@ if(home){
   all(".service-card").forEach(function(card,i){var key=["epoxy","leak","clean"][i],d=data[key];if(!d)return;var ph=a("",d.url,"service-photo");ph.setAttribute("aria-label","تفاصيل "+d.title);ph.append(img(d.img,"صورة توضيحية: "+d.short));card.insertBefore(ph,card.firstChild);var title=qs("h3",card);if(title){var link=a(title.textContent,d.url);title.textContent="";title.append(link);}var req=qs(".direct-request",card);if(req){req.href=bookUrl(key);req.textContent="اطلب عرض سعر";}});
   var hero=qs(".hero .visual");if(hero){var cover=el("div","hero-photo-cover");cover.append(img(data.leak.img,"فني أثناء العمل في توصيلات المياه"));cover.append(el("span","hero-photo-caption","فنيون للخزانات وكشف التسربات"));hero.append(cover);}
   var services=qs("#services");var disc=el("p","ux-photo-credit",info);services.after(disc);
-  var request=qs("#request");if(request){var mini=el("div","ux-home-request");var copy=el("div");copy.append(el("h2","","صف حالتك واستلم عرضًا مناسبًا"),el("p","","نموذج من 3 خطوات: اختار المشكلات، اكتب بيانات التواصل والحي، وراجع رسالة واتساب جاهزة. تقدر تضيف أكثر من مشكلة في نفس الطلب."));mini.append(copy,a("ابدأ طلب خدمة","request.html"));request.insertBefore(mini,qs(".wrap",request)||request.firstChild);}
+  var request=qs("#request");if(request){request.replaceChildren();var mini=el("div","ux-home-request");var copy=el("div");copy.append(el("h2","","صف حالتك واستلم عرضًا مناسبًا"),el("p","","نموذج من 3 خطوات: اختار المشكلات، اكتب بيانات التواصل والحي، وراجع رسالة واتساب جاهزة. تقدر تضيف أكثر من مشكلة في نفس الطلب."));mini.append(copy,a("ابدأ طلب خدمة","request.html"));var w=el("div","wrap");w.append(mini);request.append(w);}
   all(".direct-request,[data-service]").forEach(function(link){if(link.tagName==="A"){var existing=link.getAttribute("href")||"";var raw=new URL(existing,location.href).searchParams.get("service");if(raw && link.classList.contains("direct-request")){var match=Object.keys(data).find(function(k){return data[k].title===raw});if(match)link.href=bookUrl(match);}}});
 }
 var path=(location.pathname.split("/").pop()||"");
