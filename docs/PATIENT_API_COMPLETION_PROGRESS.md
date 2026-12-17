@@ -2,7 +2,7 @@
 
 This branch extends the existing `darecare-demo-free` API. The scope is the Patient reference covering 63 Figma screens and UI states. The Flutter and Web clients can use the same API contract. Read-only screens, overlays and local confirmation states reuse the server responses listed in the reference.
 
-Import the [Postman collection](../integration/DareCare_Postman_Collection.json) and [local environment](../integration/DareCare_Local.postman_environment.json). The [route inventory](../integration/DareCare_API_Endpoints.json) lists 126 controller operations for all roles. The [source OpenAPI snapshot](../integration/DareCare_OpenAPI_SourceSnapshot.json) documents request types. A running API serves its framework-generated contract at `/openapi/v1.json`.
+Import the [Postman collection](../integration/DareCare_Postman_Collection.json) and [local environment](../integration/DareCare_Local.postman_environment.json). The [route inventory](../integration/DareCare_API_Endpoints.json) lists 129 controller operations for all roles. The [source OpenAPI snapshot](../integration/DareCare_OpenAPI_SourceSnapshot.json) documents request types. A running API serves its framework-generated contract at `/openapi/v1.json`.
 
 ## Patient flows
 
@@ -25,11 +25,14 @@ All paths below are relative to `/api/v1`. Protected endpoints use `Authorizatio
 | Preferences and devices | `GET/PUT /patients/me/notification-preferences`, `POST /devices/push-token`, `DELETE /devices/push-token/{id}` | Send all six booleans on update. Register a platform and token after opt-in. Revoke the device on sign-out before clearing its credentials. |
 | Profile and email | `GET/PUT /auth/me`, `POST /auth/email-change/request`, `POST /auth/email-change/confirm` | Request with `{newEmail,currentPassword}`. Confirm with the six-digit code sent to the new address. On success replace both access and refresh tokens with the returned `session`. |
 | Account security | `POST /auth/authenticator/setup`, `POST /auth/authenticator/enable`, `POST /auth/authenticator/disable`, `POST /auth/change-password`, `POST /auth/logout` | Reuse the existing auth flows. Password changes revoke prior sessions. See Postman and runtime OpenAPI for payloads. |
+| Pharmacy order | `POST /orders/{id}/confirm`, `GET /orders/mine`, `GET /orders/{id}/timeline` | Confirm accepts an optional `{addressId}` from the saved addresses and stores it as a `deliveryAddress` snapshot. Older clients can still confirm with no body, which leaves the address `null`. The timeline lists each step with its time. There is no payment endpoint. |
+| Testimonial status | `GET /reviews/mine`, `GET /reviews/{id}` | `testimonialText` and `testimonialStatus` (`None`, `Pending`, `Published`) are visible to the author only. |
+| Sign-in methods | `GET /auth/sign-in-methods`, `POST /auth/google/unlink` | Unlink needs `{currentPassword}`. A Google-only account gets `409` with `password_required` and can create a password through `forgot-password`. |
 | Support and payments | `POST /support/tickets`, `GET /support/tickets/mine`, `GET /support/tickets/{id}`, `POST /support/tickets/{id}/messages` | Booking tickets can include an owned `bookingId`. Payment and payment-help screens display information and can open support. |
 
 ## Runtime verification and deployment
 
 - The Release build and 55 existing .NET tests passed. The local HTTP suite exercised real JWT role/ownership checks, a slot race, chat and attachment authorization, preferences, testimonials, and support. It also verified the reminder job and email change using the development mailbox.
 - The local attachment test used a loopback scanner protocol fixture for clean/rejected files. Staging-style tests exercised the unavailable-scanner response. Configure an actual ClamAV service on a private network using `Storage__CareAttachmentScannerHost` and optional `Storage__CareAttachmentScannerPort` (default 3310).
-- Local SQLite upgrades preserve the previous schema's rows and backfill historical self-booking recipient names. SQL Server uses the checked-in `CompletePatientApi` migration and requires applying it before API startup. The SQL Server workflow builds and verifies the migration against an isolated database.
+- Local SQLite upgrades preserve the previous schema's rows and backfill historical self-booking recipient names. SQL Server uses the checked-in `CompletePatientApi` and `AddOrderDeliveryAddress` migrations and requires applying it before API startup. The SQL Server workflow builds and verifies the migration against an isolated database.
 - Real email delivery requires the existing SMTP settings. Push delivery requires `Notifications__FirebaseProjectId` and Google Application Default Credentials with Firebase messaging permissions. Keep provider credentials out of the source tree. The public demo is deployed separately from this branch.

@@ -150,6 +150,35 @@ public sealed class AuthController(
             : Conflict(new { message = "Use a Google account with the same verified email address." });
     }
 
+    [HttpPost("google/unlink")]
+    [Authorize(Roles = AppRoles.Patient)]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> UnlinkGoogle([FromBody] GoogleUnlinkRequest input)
+    {
+        var user = await userManager.FindByIdAsync(User.CurrentUserId().ToString());
+        if (user is not { IsActive: true, IsPendingInvitation: false })
+            return Unauthorized(new { message = "Invalid credentials." });
+        // A Google-only account would be locked out. It can create a password through forgot-password first.
+        if (!await userManager.HasPasswordAsync(user))
+            return Conflict(new { code = "password_required", message = "Set a password before unlinking Google." });
+        if (!(await signInManager.CheckPasswordSignInAsync(user, input.CurrentPassword, lockoutOnFailure: true)).Succeeded)
+            return Unauthorized(new { message = "Invalid credentials." });
+        return await googleAccounts.UnlinkAsync(user)
+            ? NoContent()
+            : Problem("Could not unlink Google.", statusCode: 500);
+    }
+
+    [HttpGet("sign-in-methods")]
+    [Authorize]
+    [ProducesResponseType<SignInMethodsResponse>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SignInMethods()
+    {
+        var user = await userManager.FindByIdAsync(User.CurrentUserId().ToString());
+        return user is null ? Unauthorized() : Ok(new SignInMethodsResponse(
+            await userManager.HasPasswordAsync(user), google.IsConfigured,
+            await googleAccounts.IsLinkedAsync(user), user.TwoFactorEnabled));
+    }
+
     [HttpPost("refresh")]
     [AllowAnonymous]
     [EnableRateLimiting("auth")]

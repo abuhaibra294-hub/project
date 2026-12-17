@@ -101,6 +101,16 @@ public sealed class GoogleAccountService(UserManager<ApplicationUser> users, Dar
         return roles.Count == 1 && roles.Contains(AppRoles.Patient);
     }
 
+    public async Task<bool> IsLinkedAsync(ApplicationUser user) =>
+        (await users.GetLoginsAsync(user)).Any(login => login.LoginProvider == Provider);
+
+    // Callers must first prove the account keeps another way to sign in.
+    public async Task<bool> UnlinkAsync(ApplicationUser user)
+    {
+        var current = (await users.GetLoginsAsync(user)).SingleOrDefault(login => login.LoginProvider == Provider);
+        return current is null || (await users.RemoveLoginAsync(user, Provider, current.ProviderKey)).Succeeded;
+    }
+
     public async Task<bool> LinkAsync(ApplicationUser user, GoogleIdentity identity)
     {
         if (!user.EmailConfirmed || !string.Equals(user.Email, identity.Email, StringComparison.OrdinalIgnoreCase) ||

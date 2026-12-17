@@ -892,6 +892,49 @@
         }
       }
     },
+    "/api/v1/auth/google/unlink": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Auth: UnlinkGoogle",
+        "operationId": "Auth_UnlinkGoogle",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleUnlinkRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -1232,6 +1275,39 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/auth/sign-in-methods": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Auth: SignInMethods",
+        "operationId": "Auth_SignInMethods",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Requires bearer token.",
+        "x-darecare-roles": [
+          "Authenticated"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/api/v1/auth/verify-email": {
@@ -3429,7 +3505,17 @@
           {
             "BearerAuth": []
           }
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPharmacyOrderRequest"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/orders/{id}/decline": {
@@ -3571,6 +3657,49 @@
         "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Pharmacy.",
         "x-darecare-roles": [
           "Pharmacy"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orders/{id}/timeline": {
+      "get": {
+        "tags": [
+          "PharmacyOrders"
+        ],
+        "summary": "PharmacyOrders: Timeline",
+        "operationId": "PharmacyOrders_Timeline",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Requires bearer token.",
+        "x-darecare-roles": [
+          "Authenticated"
         ],
         "parameters": [
           {
@@ -6310,6 +6439,16 @@
           }
         }
       },
+      "ConfirmPharmacyOrderRequest": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
       "CreateNurseReviewRequest": {
         "type": "object",
         "properties": {
@@ -6349,6 +6488,18 @@
         },
         "required": [
           "idToken",
+          "currentPassword"
+        ]
+      },
+      "GoogleUnlinkRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
           "currentPassword"
         ]
       },
@@ -6448,6 +6599,29 @@
           }
         },
         "required": []
+      },
+      "SignInMethodsResponse": {
+        "type": "object",
+        "properties": {
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "googleAvailable": {
+            "type": "boolean"
+          },
+          "googleLinked": {
+            "type": "boolean"
+          },
+          "authenticatorEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hasPassword",
+          "googleAvailable",
+          "googleLinked",
+          "authenticatorEnabled"
+        ]
       },
       "SavePatientAddressRequest": {
         "type": "object",

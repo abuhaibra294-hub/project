@@ -55,11 +55,13 @@ public sealed class ReviewsController(DareCareDbContext db) : ControllerBase
     {
         var review = await db.NurseReviews.AsNoTracking().Where(r => r.Id == id)
             .Select(r => new { r.Id, r.PatientUserId, r.BookingId, r.NurseProfileId,
-                r.Rating, r.Comment, r.CreatedAtUtc }).SingleOrDefaultAsync(ct);
+                r.Rating, r.Comment, r.CreatedAtUtc, r.TestimonialText,
+                TestimonialStatus = r.TestimonialText == null ? "None" : r.TestimonialApproved ? "Published" : "Pending"
+            }).SingleOrDefaultAsync(ct);
         if (review is null) return NotFound();
         if (review.PatientUserId != User.CurrentUserId()) return Forbid();
         return Ok(new { review.Id, review.BookingId, review.NurseProfileId,
-            review.Rating, review.Comment, review.CreatedAtUtc });
+            review.Rating, review.Comment, review.CreatedAtUtc, review.TestimonialText, review.TestimonialStatus });
     }
 
     [HttpGet("mine")]
@@ -71,7 +73,9 @@ public sealed class ReviewsController(DareCareDbContext db) : ControllerBase
             .Where(r => r.PatientUserId == id)
             .OrderByDescending(r => r.CreatedAtUtc).Take(100)
             .Select(r => new { r.Id, r.BookingId, r.NurseProfileId,
-                r.Rating, r.Comment, r.CreatedAtUtc }).ToListAsync(ct));
+                r.Rating, r.Comment, r.CreatedAtUtc, r.TestimonialText,
+                TestimonialStatus = r.TestimonialText == null ? "None" : r.TestimonialApproved ? "Published" : "Pending"
+            }).ToListAsync(ct));
     }
 
     [HttpPut("{id:guid}/testimonial")]

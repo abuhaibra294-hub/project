@@ -16,6 +16,12 @@ public sealed class GoogleLinkRequest
     public string CurrentPassword { get; set; } = "";
 }
 
+public sealed class GoogleUnlinkRequest
+{
+    [Required, StringLength(128)]
+    public string CurrentPassword { get; set; } = "";
+}
+
 public sealed class AuthenticatorCodeRequest
 {
     [Required, StringLength(32)]
@@ -34,3 +40,4 @@ public sealed record AuthenticatorChallengeResponse(bool TwoFactorRequired, stri
 public sealed record AuthenticatorSetupResponse(string SharedKey, string AuthenticatorUri, DateTimeOffset ExpiresAtUtc);
 public sealed record AuthenticatorEnabledResponse(IReadOnlyList<string> RecoveryCodes, AuthResponse Session);
 public sealed record GoogleSignInConfigResponse(string? WebClientId);
+public sealed record SignInMethodsResponse(bool HasPassword, bool GoogleAvailable, bool GoogleLinked, bool AuthenticatorEnabled);

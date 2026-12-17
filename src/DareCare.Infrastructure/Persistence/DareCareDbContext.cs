@@ -190,6 +190,7 @@ public sealed partial class DareCareDbContext(DbContextOptions<DareCareDbContext
             entity.HasIndex(x => new { x.PharmacyProfileId, x.CreatedAtUtc });
             entity.Property(x => x.QuoteAmount).HasPrecision(18, 2);
             entity.Property(x => x.QuoteNotes).HasMaxLength(1500);
+            entity.Property(x => x.DeliveryAddress).HasMaxLength(1000);
             entity.Property(x => x.Version).IsConcurrencyToken();
             entity.HasOne(x => x.Prescription).WithOne().HasForeignKey<PharmacyOrder>(x => x.PrescriptionId)
                 .OnDelete(DeleteBehavior.Restrict);

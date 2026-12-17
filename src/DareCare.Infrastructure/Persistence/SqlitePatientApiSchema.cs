@@ -25,6 +25,12 @@ public static class SqlitePatientApiSchema
             command.CommandText = await reader.ReadToEndAsync(ct);
             await command.ExecuteNonQueryAsync(ct);
         }
+        command.CommandText = "SELECT 1 FROM pragma_table_info('PharmacyOrders') WHERE name = 'DeliveryAddress'";
+        if (await command.ExecuteScalarAsync(ct) is null)
+        {
+            command.CommandText = "ALTER TABLE \"PharmacyOrders\" ADD COLUMN \"DeliveryAddress\" TEXT NULL";
+            await command.ExecuteNonQueryAsync(ct);
+        }
         await tx.CommitAsync(ct);
     }
 }

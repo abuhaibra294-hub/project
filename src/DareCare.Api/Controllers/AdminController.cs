@@ -87,6 +87,7 @@ public sealed class AdminController(
 
         var account = new ApplicationUser
         {
+            Id = Guid.NewGuid(), // The profile below references it before Identity saves the account.
             Email = input.Email.Trim().ToLowerInvariant(),
             UserName = input.Email.Trim().ToLowerInvariant(),
             FullName = input.ContactName.Trim(),

@@ -94,6 +94,9 @@ def verify_runtime_routes():
         f"{V1}/care-requests": {"post"},
         f"{V1}/posts": {"get"},
         f"{V1}/devices/push-token": {"post"},
+        f"{V1}/orders/{{id}}/timeline": {"get"},
+        f"{V1}/auth/sign-in-methods": {"get"},
+        f"{V1}/auth/google/unlink": {"post"},
     }
     for path, methods in needed.items():
         assert methods <= set(schema["paths"].get(path, {})), f"Missing runtime operation: {path}"
@@ -153,6 +156,14 @@ def verify_testimonial(patient, admin, nurse_id, booking_id):
     public_path = f"{V1}/nurses/{nurse_id}/testimonials"
     assert call("GET", public_path)["total"] == 0
     testimonial = f"{V1}/reviews/{review['id']}/testimonial"
+
+    def status():
+        mine = next(r for r in call("GET", f"{V1}/reviews/mine", token=patient) if r["id"] == review["id"])
+        single = call("GET", f"{V1}/reviews/{review['id']}", token=patient)
+        assert mine["testimonialStatus"] == single["testimonialStatus"]
+        return mine["testimonialStatus"]
+
+    assert status() == "None"
     call("PUT", testimonial, {"text": "Approved synthetic text", "consentToPublish": True}, patient, 204)
     pending = call("GET", f"{V1}/reviews/admin/testimonials", token=admin)
     version = next(r["version"] for r in pending["items"] if r["id"] == review["id"])
@@ -160,11 +171,14 @@ def verify_testimonial(patient, admin, nurse_id, booking_id):
     call("PATCH", testimonial + "/approval", {"approved": True, "version": version}, admin, 409)
     pending = call("GET", f"{V1}/reviews/admin/testimonials", token=admin)
     version = next(r["version"] for r in pending["items"] if r["id"] == review["id"])
+    assert status() == "Pending"
     call("PATCH", testimonial + "/approval", {"approved": True, "version": version}, admin, 204)
+    assert status() == "Published"
     public = call("GET", public_path)
     assert public["total"] == 1 and public["items"][0]["text"] == "Updated synthetic text"
     assert "SYNTHETIC PRIVATE NOTE" not in str(public)
     call("PUT", testimonial, {"consentToPublish": False}, patient, 204)
+    assert status() == "None"
     assert call("GET", public_path)["total"] == 0
 
 
@@ -199,6 +213,10 @@ def test():
         "email": os.environ["DARECARE_CI_ADMIN_EMAIL"],
         "password": os.environ["DARECARE_CI_ADMIN_PASSWORD"]
     })["accessToken"]
+    methods = call("GET", f"{V1}/auth/sign-in-methods", token=patient)
+    assert methods["hasPassword"] and not methods["googleLinked"] and not methods["authenticatorEnabled"]
+    call("GET", f"{V1}/auth/sign-in-methods", expected=401)
+    call("POST", f"{V1}/auth/google/unlink", {"currentPassword": "wrong"}, patient, 401)
     me = call("GET", f"{V1}/nurses/me", token=nurse_token)
     nurse_id = me["id"]
     service = call("GET", f"{V1}/services")[0]

@@ -1,7 +1,7 @@
 {
   "version": "v1",
   "source": "ASP.NET C# controller route attributes",
-  "count": 126,
+  "count": 129,
   "endpoints": [
     {
       "method": "GET",
@@ -159,6 +159,13 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/auth/google/unlink",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/auth/login",
       "roles": [
         "Public"
@@ -225,6 +232,13 @@
       "path": "/api/v1/auth/reset-password",
       "roles": [
         "Public"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/sign-in-methods",
+      "roles": [
+        "Authenticated"
       ]
     },
     {
@@ -615,6 +629,13 @@
       "path": "/api/v1/orders/{id}/prepare",
       "roles": [
         "Pharmacy"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders/{id}/timeline",
+      "roles": [
+        "Authenticated"
       ]
     },
     {

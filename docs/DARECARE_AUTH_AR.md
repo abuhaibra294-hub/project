@@ -24,6 +24,8 @@
 | `GET /google/config` | `{ "webClientId": "..." }`. القيمة `null` عند غياب إعداد الويب. |
 | `/google` | `{ "idToken": "..." }`. إذا سبق تسجيل البريد في DareCare تظهر `409` مع `google_link_required`. |
 | `/google/link` | جلسة مريض سارية مع `{ "idToken": "...", "currentPassword": "..." }`. النجاح `204`. |
+| `/google/unlink` | جلسة مريض سارية مع `{ "currentPassword": "..." }`. النجاح `204`. الحساب الذي ليس له كلمة مرور يحصل على `409` مع `password_required`، وينشئ كلمة مرور أولًا عبر `/forgot-password`. |
+| `GET /sign-in-methods` | جلسة سارية. يعيد `hasPassword` و`googleAvailable` و`googleLinked` و`authenticatorEnabled`. |
 | `/authenticator/setup` | جلسة سارية. يعيد `sharedKey` و`authenticatorUri` وموعد انتهاء الإعداد. |
 | `/authenticator/enable` | جلسة سارية مع `{ "code": "123456" }`. استعمل `session` الجديد واعرض `recoveryCodes` للمستخدم مرة واحدة. |
 | `/authenticator/disable` | جلسة سارية مع كود تطبيق جديد أو كود استرداد. الرد يحتوي جلسة بديلة. |

@@ -5,6 +5,7 @@ using DareCare.Domain.Entities;
 using DareCare.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace DareCare.Api.Controllers;
@@ -46,8 +47,21 @@ public sealed class PharmacyOrdersController(DareCareDbContext db) : ControllerB
 
     [HttpPost("{id:guid}/confirm")]
     [Authorize(Roles = AppRoles.Patient)]
-    public Task<IActionResult> Confirm(Guid id, CancellationToken ct) =>
-        Transition(id, PharmacyOrderStatus.Confirmed, byPatient: true, ct);
+    public async Task<IActionResult> Confirm(Guid id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ConfirmPharmacyOrderRequest? input, CancellationToken ct)
+    {
+        string? deliveryAddress = null;
+        if (input?.AddressId is { } addressId)
+        {
+            var userId = User.CurrentUserId();
+            var address = await db.PatientAddresses.AsNoTracking()
+                .SingleOrDefaultAsync(a => a.Id == addressId && a.PatientUserId == userId, ct);
+            if (address is null) return BadRequest(new { message = "Choose one of your saved addresses." });
+            deliveryAddress = string.IsNullOrWhiteSpace(address.BuildingDetails)
+                ? address.BookingAddress : $"{address.BookingAddress} - {address.BuildingDetails}";
+        }
+        return await Transition(id, PharmacyOrderStatus.Confirmed, byPatient: true, ct, deliveryAddress);
+    }
 
     [HttpPost("{id:guid}/decline")]
     [Authorize(Roles = AppRoles.Patient)]
@@ -76,8 +90,9 @@ public sealed class PharmacyOrdersController(DareCareDbContext db) : ControllerB
         var userId = User.CurrentUserId();
         return Ok(await db.PharmacyOrders.AsNoTracking().Where(o => o.PatientUserId == userId)
             .OrderByDescending(o => o.CreatedAtUtc).Take(100)
-            .Select(o => new { o.Id, o.PrescriptionId, o.PharmacyProfileId, o.QuoteAmount, o.QuoteNotes,
-                o.Status, o.CreatedAtUtc, o.UpdatedAtUtc }).ToListAsync(ct));
+            .Select(o => new { o.Id, o.PrescriptionId, o.PharmacyProfileId,
+                Pharmacy = o.Prescription.Pharmacy.BusinessName, o.QuoteAmount, o.QuoteNotes,
+                o.DeliveryAddress, o.Status, o.CreatedAtUtc, o.UpdatedAtUtc }).ToListAsync(ct));
     }
 
     [HttpGet("inbox")]
@@ -89,7 +104,7 @@ public sealed class PharmacyOrdersController(DareCareDbContext db) : ControllerB
         return Ok(await db.PharmacyOrders.AsNoTracking().Where(o => o.PharmacyProfileId == pharmacy.Id)
             .OrderByDescending(o => o.CreatedAtUtc).Take(100)
             .Select(o => new { o.Id, o.PrescriptionId, o.PatientUserId, o.QuoteAmount, o.QuoteNotes,
-                o.Status, o.CreatedAtUtc, o.UpdatedAtUtc }).ToListAsync(ct));
+                o.DeliveryAddress, o.Status, o.CreatedAtUtc, o.UpdatedAtUtc }).ToListAsync(ct));
     }
 
     [HttpGet("{id:guid}")]
@@ -101,8 +116,22 @@ public sealed class PharmacyOrdersController(DareCareDbContext db) : ControllerB
         return Ok(Summary(order));
     }
 
+    [HttpGet("{id:guid}/timeline")]
+    public async Task<IActionResult> Timeline(Guid id, CancellationToken ct)
+    {
+        var order = await db.PharmacyOrders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == id, ct);
+        if (order is null) return NotFound();
+        if (!await CanViewAsync(order, ct)) return Forbid();
+        var key = id.ToString();
+        return Ok(await db.AuditEvents.AsNoTracking()
+            .Where(a => a.EntityType == "PharmacyOrder" && a.EntityId == key)
+            .OrderBy(a => a.OccurredAtUtc).ThenBy(a => a.Id)
+            .Select(a => new { a.Action, a.OccurredAtUtc })
+            .ToListAsync(ct));
+    }
+
     private async Task<IActionResult> Transition(Guid id, PharmacyOrderStatus next,
-        bool byPatient, CancellationToken ct)
+        bool byPatient, CancellationToken ct, string? deliveryAddress = null)
     {
         var order = await db.PharmacyOrders.SingleOrDefaultAsync(o => o.Id == id, ct);
         if (order is null) return NotFound();
@@ -113,7 +142,11 @@ public sealed class PharmacyOrdersController(DareCareDbContext db) : ControllerB
             var pharmacy = await ApprovedPharmacyAsync(ct);
             if (pharmacy is null || pharmacy.Id != order.PharmacyProfileId) return Forbid();
         }
-        try { order.TransitionTo(next); }
+        try
+        {
+            if (deliveryAddress is not null) order.DeliverTo(deliveryAddress);
+            order.TransitionTo(next);
+        }
         catch (InvalidOperationException)
         {
             return Conflict(new { message = $"Order cannot move to {next} from {order.Status}." });
@@ -157,6 +190,6 @@ public sealed class PharmacyOrdersController(DareCareDbContext db) : ControllerB
     private static object Summary(PharmacyOrder x) => new
     {
         x.Id, x.PrescriptionId, x.PatientUserId, x.PharmacyProfileId,
-        x.QuoteAmount, x.QuoteNotes, x.Status, x.CreatedAtUtc, x.UpdatedAtUtc
+        x.QuoteAmount, x.QuoteNotes, x.DeliveryAddress, x.Status, x.CreatedAtUtc, x.UpdatedAtUtc
     };
 }
