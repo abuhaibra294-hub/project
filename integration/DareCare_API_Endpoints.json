@@ -1,7 +1,7 @@
 {
   "version": "v1",
   "source": "ASP.NET C# controller route attributes",
-  "count": 129,
+  "count": 133,
   "endpoints": [
     {
       "method": "GET",
@@ -82,6 +82,27 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/auth/apple",
+      "roles": [
+        "Public"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/apple/link",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/apple/unlink",
+      "roles": [
+        "Patient"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/auth/authenticator/disable",
       "roles": [
         "Authenticated"
@@ -113,6 +134,13 @@
       "path": "/api/v1/auth/change-password",
       "roles": [
         "Authenticated"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/delete-account",
+      "roles": [
+        "Patient"
       ]
     },
     {

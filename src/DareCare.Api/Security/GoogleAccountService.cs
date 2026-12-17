@@ -57,19 +57,24 @@ public sealed class GoogleIdentityVerifier(IConfiguration configuration, TimePro
 
 public sealed class GoogleAccountService(UserManager<ApplicationUser> users, DareCareDbContext db)
 {
-    private const string Provider = "Google";
+    public const string Provider = "Google";
+    public const string AppleProvider = "Apple";
+
+    public Task<(ApplicationUser? User, bool LinkRequired)> FindOrCreatePatientAsync(
+        GoogleIdentity identity, CancellationToken ct) =>
+        FindOrCreatePatientAsync(Provider, identity.Subject, identity.Email, identity.Name, ct);
 
     public async Task<(ApplicationUser? User, bool LinkRequired)> FindOrCreatePatientAsync(
-        GoogleIdentity identity, CancellationToken ct)
+        string provider, string subject, string email, string? displayName, CancellationToken ct)
     {
-        var linked = await users.FindByLoginAsync(Provider, identity.Subject);
+        var linked = await users.FindByLoginAsync(provider, subject);
         if (linked is not null) return (linked, false);
-        if (await users.FindByEmailAsync(identity.Email) is not null) return (null, true);
+        if (await users.FindByEmailAsync(email) is not null) return (null, true);
 
-        var name = string.IsNullOrWhiteSpace(identity.Name) ? identity.Email.Split('@')[0] : identity.Name.Trim();
+        var name = string.IsNullOrWhiteSpace(displayName) ? email.Split('@')[0] : displayName.Trim();
         var user = new ApplicationUser
         {
-            Email = identity.Email, UserName = identity.Email, EmailConfirmed = true,
+            Email = email, UserName = email, EmailConfirmed = true,
             FullName = name[..Math.Min(name.Length, 160)]
         };
 
@@ -81,7 +86,7 @@ public sealed class GoogleAccountService(UserManager<ApplicationUser> users, Dar
                 return (null, created.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"));
             var role = await users.AddToRoleAsync(user, AppRoles.Patient);
             if (!role.Succeeded) throw new InvalidOperationException("Could not assign the patient role.");
-            var login = await users.AddLoginAsync(user, new UserLoginInfo(Provider, identity.Subject, Provider));
+            var login = await users.AddLoginAsync(user, new UserLoginInfo(provider, subject, provider));
             if (!login.Succeeded) return (null, true);
 
             db.Patients.Add(new PatientProfile { UserId = user.Id });
@@ -101,25 +106,31 @@ public sealed class GoogleAccountService(UserManager<ApplicationUser> users, Dar
         return roles.Count == 1 && roles.Contains(AppRoles.Patient);
     }
 
-    public async Task<bool> IsLinkedAsync(ApplicationUser user) =>
-        (await users.GetLoginsAsync(user)).Any(login => login.LoginProvider == Provider);
+    public async Task<bool> IsLinkedAsync(ApplicationUser user, string provider = Provider) =>
+        (await users.GetLoginsAsync(user)).Any(login => login.LoginProvider == provider);
 
     // Callers must first prove the account keeps another way to sign in.
-    public async Task<bool> UnlinkAsync(ApplicationUser user)
+    public async Task<bool> UnlinkAsync(ApplicationUser user, string provider = Provider)
     {
-        var current = (await users.GetLoginsAsync(user)).SingleOrDefault(login => login.LoginProvider == Provider);
-        return current is null || (await users.RemoveLoginAsync(user, Provider, current.ProviderKey)).Succeeded;
+        var current = (await users.GetLoginsAsync(user)).SingleOrDefault(login => login.LoginProvider == provider);
+        return current is null || (await users.RemoveLoginAsync(user, provider, current.ProviderKey)).Succeeded;
     }
 
-    public async Task<bool> LinkAsync(ApplicationUser user, GoogleIdentity identity)
+    public Task<bool> LinkAsync(ApplicationUser user, GoogleIdentity identity) =>
+        LinkAsync(user, Provider, identity.Subject, identity.Email, requireSameEmail: true);
+
+    // Apple may hand out a private relay address, so an Apple link only needs the password
+    // re-authentication the caller already did, not a matching email.
+    public async Task<bool> LinkAsync(ApplicationUser user, string provider, string subject, string email, bool requireSameEmail)
     {
-        if (!user.EmailConfirmed || !string.Equals(user.Email, identity.Email, StringComparison.OrdinalIgnoreCase) ||
+        if (!user.EmailConfirmed || (requireSameEmail && !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase)) ||
             !await IsPatientAsync(user)) return false;
-        var current = (await users.GetLoginsAsync(user)).SingleOrDefault(login => login.LoginProvider == Provider);
-        if (current is not null) return current.ProviderKey == identity.Subject;
+        var current = (await users.GetLoginsAsync(user)).SingleOrDefault(login => login.LoginProvider == provider);
+        if (current is not null) return current.ProviderKey == subject;
+        if (await users.FindByLoginAsync(provider, subject) is not null) return false;
         try
         {
-            return (await users.AddLoginAsync(user, new UserLoginInfo(Provider, identity.Subject, Provider))).Succeeded;
+            return (await users.AddLoginAsync(user, new UserLoginInfo(provider, subject, provider))).Succeeded;
         }
         catch (DbUpdateException ex) when (DbConflict.IsUniqueViolation(ex))
         {

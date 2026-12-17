@@ -36,6 +36,23 @@ public sealed class ChangePasswordRequest
     public string NewPassword { get; set; } = string.Empty;
 }
 
+// Re-authentication for account deletion: the password, or a fresh Google ID token or
+// Apple identity token for an account without one. An account linked to Apple should also
+// send a fresh Apple authorization code, so its Apple tokens can be revoked.
+public sealed class DeleteAccountRequest
+{
+    [StringLength(128)]
+    public string? CurrentPassword { get; set; }
+    [StringLength(8192)]
+    public string? GoogleIdToken { get; set; }
+    [StringLength(8192)]
+    public string? AppleIdentityToken { get; set; }
+    [StringLength(128)]
+    public string? AppleNonce { get; set; }
+    [StringLength(1024)]
+    public string? AppleAuthorizationCode { get; set; }
+}
+
 public sealed class EmailRequest
 {
     [Required, EmailAddress, StringLength(256)]

@@ -27,6 +27,9 @@ public sealed class AuthController(
     AuthenticatorService authenticator,
     IGoogleIdentityVerifier google,
     GoogleAccountService googleAccounts,
+    IAppleIdentityVerifier apple,
+    IAppleTokenRevoker appleRevoker,
+    AccountDeletionService deletion,
     IConfiguration config,
     ILogger<AuthController> logger) : ControllerBase
 {
@@ -168,6 +171,64 @@ public sealed class AuthController(
             : Problem("Could not unlink Google.", statusCode: 500);
     }
 
+    [HttpPost("apple")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<AuthenticatorChallengeResponse>(StatusCodes.Status202Accepted)]
+    public async Task<IActionResult> AppleSignIn([FromBody] AppleSignInRequest input, CancellationToken ct)
+    {
+        if (!apple.IsConfigured)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Apple sign-in is not configured." });
+        var identity = await apple.VerifyAsync(input.IdentityToken, input.Nonce);
+        if (identity is null) return Unauthorized(new { message = "Invalid Apple credential." });
+
+        var (user, linkRequired) = await googleAccounts.FindOrCreatePatientAsync(
+            GoogleAccountService.AppleProvider, identity.Subject, identity.Email, input.FullName, ct);
+        if (linkRequired)
+            return Conflict(new { code = "apple_link_required", message = "Sign in to your DareCare account and link Apple from account security." });
+        if (user is not { IsActive: true, IsPendingInvitation: false } ||
+            !await googleAccounts.IsPatientAsync(user) || await userManager.IsLockedOutAsync(user))
+            return Unauthorized(new { message = "Apple sign-in is unavailable for this account." });
+        return await CompleteFirstFactorAsync(user, ct);
+    }
+
+    [HttpPost("apple/link")]
+    [Authorize(Roles = AppRoles.Patient)]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> LinkApple([FromBody] AppleLinkRequest input)
+    {
+        if (!apple.IsConfigured)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Apple sign-in is not configured." });
+        var user = await userManager.FindByIdAsync(User.CurrentUserId().ToString());
+        if (user is not { IsActive: true, IsPendingInvitation: false } ||
+            !(await signInManager.CheckPasswordSignInAsync(user, input.CurrentPassword, lockoutOnFailure: true)).Succeeded)
+            return Unauthorized(new { message = "Invalid credentials." });
+        var identity = await apple.VerifyAsync(input.IdentityToken, input.Nonce);
+        if (identity is null) return Unauthorized(new { message = "Invalid Apple credential." });
+        return await googleAccounts.LinkAsync(user, GoogleAccountService.AppleProvider, identity.Subject, identity.Email, requireSameEmail: false)
+            ? NoContent()
+            : Conflict(new { message = "This Apple ID is linked to another account." });
+    }
+
+    [HttpPost("apple/unlink")]
+    [Authorize(Roles = AppRoles.Patient)]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> UnlinkApple([FromBody] AppleUnlinkRequest input)
+    {
+        var user = await userManager.FindByIdAsync(User.CurrentUserId().ToString());
+        if (user is not { IsActive: true, IsPendingInvitation: false })
+            return Unauthorized(new { message = "Invalid credentials." });
+        // An Apple-only account would be locked out. It can create a password through forgot-password first.
+        if (!await userManager.HasPasswordAsync(user))
+            return Conflict(new { code = "password_required", message = "Set a password before unlinking Apple." });
+        if (!(await signInManager.CheckPasswordSignInAsync(user, input.CurrentPassword, lockoutOnFailure: true)).Succeeded)
+            return Unauthorized(new { message = "Invalid credentials." });
+        return await googleAccounts.UnlinkAsync(user, GoogleAccountService.AppleProvider)
+            ? NoContent()
+            : Problem("Could not unlink Apple.", statusCode: 500);
+    }
+
     [HttpGet("sign-in-methods")]
     [Authorize]
     [ProducesResponseType<SignInMethodsResponse>(StatusCodes.Status200OK)]
@@ -176,7 +237,8 @@ public sealed class AuthController(
         var user = await userManager.FindByIdAsync(User.CurrentUserId().ToString());
         return user is null ? Unauthorized() : Ok(new SignInMethodsResponse(
             await userManager.HasPasswordAsync(user), google.IsConfigured,
-            await googleAccounts.IsLinkedAsync(user), user.TwoFactorEnabled));
+            await googleAccounts.IsLinkedAsync(user), user.TwoFactorEnabled,
+            apple.IsConfigured, await googleAccounts.IsLinkedAsync(user, GoogleAccountService.AppleProvider)));
     }
 
     [HttpPost("refresh")]
@@ -229,6 +291,54 @@ public sealed class AuthController(
         await tokens.RevokeAllAsync(user.Id, ct);
         await tx.CommitAsync(ct);
         return NoContent(); // Every existing access/refresh token is now invalid; sign in again.
+    }
+
+    [HttpPost("delete-account")]
+    [Authorize(Roles = AppRoles.Patient)]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequest input, CancellationToken ct)
+    {
+        var user = await userManager.FindByIdAsync(User.CurrentUserId().ToString());
+        if (user is not { IsActive: true, IsPendingInvitation: false })
+            return Unauthorized(new { message = "Invalid credentials." });
+
+        if (await userManager.HasPasswordAsync(user))
+        {
+            if (string.IsNullOrEmpty(input.CurrentPassword) ||
+                !(await signInManager.CheckPasswordSignInAsync(user, input.CurrentPassword, lockoutOnFailure: true)).Succeeded)
+                return Unauthorized(new { message = "Invalid credentials." });
+        }
+        else
+        {
+            // Account without a password: a fresh Google or Apple credential for the linked subject proves it is the owner.
+            ApplicationUser? linked = null;
+            if (!string.IsNullOrEmpty(input.GoogleIdToken) && await google.VerifyAsync(input.GoogleIdToken) is { } g)
+                linked = await userManager.FindByLoginAsync(GoogleAccountService.Provider, g.Subject);
+            else if (!string.IsNullOrEmpty(input.AppleIdentityToken) &&
+                     await apple.VerifyAsync(input.AppleIdentityToken, input.AppleNonce) is { } a)
+                linked = await userManager.FindByLoginAsync(GoogleAccountService.AppleProvider, a.Subject);
+            if (linked?.Id != user.Id)
+                return Unauthorized(new { code = "reauth_required", message = "Confirm with Google or Apple to delete this account." });
+        }
+
+        var hadApple = await googleAccounts.IsLinkedAsync(user, GoogleAccountService.AppleProvider);
+        var result = await deletion.DeletePatientAsync(user, ct);
+        // Apple requires its tokens to be revoked on deletion. Best effort: the account is already gone.
+        if (result == AccountDeletionResult.Deleted && hadApple && !string.IsNullOrEmpty(input.AppleAuthorizationCode) &&
+            !await appleRevoker.RevokeAsync(input.AppleAuthorizationCode, ct))
+            logger.LogWarning("Deleted an Apple-linked account without revoking its Apple tokens.");
+
+        return result switch
+        {
+            AccountDeletionResult.Deleted => NoContent(),
+            AccountDeletionResult.ActiveBookings => Conflict(new
+            {
+                code = "active_bookings",
+                message = "Cancel or finish your open visits before deleting the account."
+            }),
+            AccountDeletionResult.NotPatient => Forbid(),
+            _ => Problem("Could not delete the account.", statusCode: 500)
+        };
     }
 
     [HttpGet("me")]

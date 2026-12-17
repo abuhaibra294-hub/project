@@ -22,6 +22,34 @@ public sealed class GoogleUnlinkRequest
     public string CurrentPassword { get; set; } = "";
 }
 
+public sealed class AppleSignInRequest
+{
+    [Required, StringLength(8192)]
+    public string IdentityToken { get; set; } = "";
+    // The raw nonce the app generated; its SHA-256 (hex) went to Apple with the request.
+    [StringLength(128)]
+    public string? Nonce { get; set; }
+    // Apple shares the name only on the first authorization, outside the token.
+    [StringLength(160)]
+    public string? FullName { get; set; }
+}
+
+public sealed class AppleLinkRequest
+{
+    [Required, StringLength(8192)]
+    public string IdentityToken { get; set; } = "";
+    [StringLength(128)]
+    public string? Nonce { get; set; }
+    [Required, StringLength(128)]
+    public string CurrentPassword { get; set; } = "";
+}
+
+public sealed class AppleUnlinkRequest
+{
+    [Required, StringLength(128)]
+    public string CurrentPassword { get; set; } = "";
+}
+
 public sealed class AuthenticatorCodeRequest
 {
     [Required, StringLength(32)]
@@ -40,4 +68,5 @@ public sealed record AuthenticatorChallengeResponse(bool TwoFactorRequired, stri
 public sealed record AuthenticatorSetupResponse(string SharedKey, string AuthenticatorUri, DateTimeOffset ExpiresAtUtc);
 public sealed record AuthenticatorEnabledResponse(IReadOnlyList<string> RecoveryCodes, AuthResponse Session);
 public sealed record GoogleSignInConfigResponse(string? WebClientId);
-public sealed record SignInMethodsResponse(bool HasPassword, bool GoogleAvailable, bool GoogleLinked, bool AuthenticatorEnabled);
+public sealed record SignInMethodsResponse(bool HasPassword, bool GoogleAvailable, bool GoogleLinked, bool AuthenticatorEnabled,
+    bool AppleAvailable = false, bool AppleLinked = false);

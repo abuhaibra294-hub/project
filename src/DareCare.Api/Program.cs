@@ -98,7 +98,11 @@ builder.Services.AddScoped<AuthStateStore>();
 builder.Services.AddScoped<EmailOtpService>();
 builder.Services.AddScoped<AuthenticatorService>();
 builder.Services.AddScoped<GoogleAccountService>();
+builder.Services.AddScoped<AccountDeletionService>();
 builder.Services.AddSingleton<IGoogleIdentityVerifier, GoogleIdentityVerifier>();
+builder.Services.AddSingleton<IAppleIdentityVerifier>(sp =>
+    new AppleIdentityVerifier(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddHttpClient<IAppleTokenRevoker, AppleTokenRevoker>(client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<IPrivatePrescriptionStorage, PrivatePrescriptionStorage>();
 builder.Services.AddSingleton<CareAttachmentScanner>();
 builder.Services.AddHttpClient(nameof(FirebaseCarePush), client => client.Timeout = TimeSpan.FromSeconds(15));

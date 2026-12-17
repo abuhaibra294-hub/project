@@ -483,6 +483,124 @@
         }
       }
     },
+    "/api/v1/auth/apple": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Auth: AppleSignIn",
+        "operationId": "Auth_AppleSignIn",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Public endpoint.",
+        "x-darecare-roles": [
+          "Public"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleSignInRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/apple/link": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Auth: LinkApple",
+        "operationId": "Auth_LinkApple",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleLinkRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/apple/unlink": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Auth: UnlinkApple",
+        "operationId": "Auth_UnlinkApple",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleUnlinkRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/authenticator/disable": {
       "post": {
         "tags": [
@@ -671,6 +789,49 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/delete-account": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Auth: DeleteAccount",
+        "operationId": "Auth_DeleteAccount",
+        "description": "Source-derived operation listing. Export /openapi/v1.json from running API for framework-authoritative schema. Allowed roles: Patient.",
+        "x-darecare-roles": [
+          "Patient"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success. HTTP status and response shape depend on controller branch."
+          },
+          "400": {
+            "description": "Malformed request / validation error."
+          },
+          "401": {
+            "description": "Missing / expired access token."
+          },
+          "403": {
+            "description": "Insufficient role or object-level permission."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
               }
             }
           }
@@ -5588,6 +5749,36 @@
           "newPassword"
         ]
       },
+      "DeleteAccountRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "maxLength": 128,
+            "nullable": true
+          },
+          "googleIdToken": {
+            "type": "string",
+            "maxLength": 8192,
+            "nullable": true
+          },
+          "appleIdentityToken": {
+            "type": "string",
+            "maxLength": 8192,
+            "nullable": true
+          },
+          "appleNonce": {
+            "type": "string",
+            "maxLength": 128,
+            "nullable": true
+          },
+          "appleAuthorizationCode": {
+            "type": "string",
+            "maxLength": 1024,
+            "nullable": true
+          }
+        }
+      },
       "EmailRequest": {
         "type": "object",
         "properties": {
@@ -6503,6 +6694,62 @@
           "currentPassword"
         ]
       },
+      "AppleSignInRequest": {
+        "type": "object",
+        "properties": {
+          "identityToken": {
+            "type": "string",
+            "maxLength": 8192
+          },
+          "nonce": {
+            "type": "string",
+            "maxLength": 128,
+            "nullable": true
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 160,
+            "nullable": true
+          }
+        },
+        "required": [
+          "identityToken"
+        ]
+      },
+      "AppleLinkRequest": {
+        "type": "object",
+        "properties": {
+          "identityToken": {
+            "type": "string",
+            "maxLength": 8192
+          },
+          "nonce": {
+            "type": "string",
+            "maxLength": 128,
+            "nullable": true
+          },
+          "currentPassword": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "identityToken",
+          "currentPassword"
+        ]
+      },
+      "AppleUnlinkRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "currentPassword"
+        ]
+      },
       "AuthenticatorCodeRequest": {
         "type": "object",
         "properties": {
@@ -6614,13 +6861,21 @@
           },
           "authenticatorEnabled": {
             "type": "boolean"
+          },
+          "appleAvailable": {
+            "type": "boolean"
+          },
+          "appleLinked": {
+            "type": "boolean"
           }
         },
         "required": [
           "hasPassword",
           "googleAvailable",
           "googleLinked",
-          "authenticatorEnabled"
+          "authenticatorEnabled",
+          "appleAvailable",
+          "appleLinked"
         ]
       },
       "SavePatientAddressRequest": {

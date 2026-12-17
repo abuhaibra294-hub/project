@@ -97,6 +97,10 @@ def verify_runtime_routes():
         f"{V1}/orders/{{id}}/timeline": {"get"},
         f"{V1}/auth/sign-in-methods": {"get"},
         f"{V1}/auth/google/unlink": {"post"},
+        f"{V1}/auth/delete-account": {"post"},
+        f"{V1}/auth/apple": {"post"},
+        f"{V1}/auth/apple/link": {"post"},
+        f"{V1}/auth/apple/unlink": {"post"},
     }
     for path, methods in needed.items():
         assert methods <= set(schema["paths"].get(path, {})), f"Missing runtime operation: {path}"
@@ -217,6 +221,8 @@ def test():
     assert methods["hasPassword"] and not methods["googleLinked"] and not methods["authenticatorEnabled"]
     call("GET", f"{V1}/auth/sign-in-methods", expected=401)
     call("POST", f"{V1}/auth/google/unlink", {"currentPassword": "wrong"}, patient, 401)
+    call("POST", f"{V1}/auth/delete-account", {"currentPassword": "wrong"}, patient, 401)
+    call("POST", f"{V1}/auth/apple/unlink", {"currentPassword": "wrong"}, patient, 401)
     me = call("GET", f"{V1}/nurses/me", token=nurse_token)
     nurse_id = me["id"]
     service = call("GET", f"{V1}/services")[0]
